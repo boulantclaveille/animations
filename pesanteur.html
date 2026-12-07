@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mouvement dans le champ de pesanteur</title>
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--pos:#6a3dad;--v:#0a6fc6;--a:#d62828;--tr:#1f9d4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:5px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:32px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:150px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:62px}
+.scene{position:relative;margin:0 10px;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:62%}
+.scene canvas,.g canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;padding:6px 10px 8px}
+.card{border:1px solid var(--line);border-radius:10px;padding:4px 8px 6px;display:flex;flex-direction:column}
+.card h2{font-size:15px;margin:0}
+.eq{font-size:14px;font-variant-numeric:tabular-nums}
+.eq div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq .n{color:var(--mute)}
+.gr{display:flex;gap:6px;flex:1;margin-top:3px}
+.g{position:relative;flex:1;min-height:150px}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+details{font-size:13px;color:var(--mute)}details summary{cursor:pointer;font-weight:600}
+.msg{color:#c62828;font-weight:700}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit;gap:4px}
+@media(min-width:900px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .scene{flex:1 1 0;min-height:220px}.scene::before{display:none}
+ .blocks{height:31vh;min-height:190px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .g{min-height:0}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Mouvement dans le champ de pesanteur</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="raz">Revenir à t = 0</button>
+  <label class="ck"><input type="checkbox" id="rep"> Répéter</label>
+  <label class="ck">Ralenti <select id="slow"><option value="1">× 1</option><option value="0.5" selected>× 0,5</option><option value="0.25">× 0,25</option><option value="0.1">× 0,1</option></select></label>
+  <label class="ck"><input type="checkbox" id="shP"> <b style="color:var(--pos)">Position</b>&nbsp;<span class="vec">OM</span></label>
+  <label class="ck"><input type="checkbox" id="shV" checked> <b style="color:var(--v)">Vitesse</b>&nbsp;<span class="vec">v</span></label>
+  <label class="ck"><input type="checkbox" id="shA"> <b style="color:var(--a)">Accélération</b>&nbsp;<span class="vec">a</span></label>
+  <label class="ck"><input type="checkbox" id="shC"> Composantes</label>
+  <label class="ck"><input type="checkbox" id="shT" checked> <b style="color:var(--tr)">Trajectoire</b></label>
+  <label class="ck"><input type="checkbox" id="shD"> Positions successives</label>
+</div>
+<div class="bar">
+  <label class="sl"><span>Altitude h</span><input type="range" id="h" min="0" max="20" step="0.5" value="2"><output id="oh"></output></label>
+  <label class="sl"><span>Angle α</span><input type="range" id="al" min="-30" max="90" step="1" value="45"><output id="oal"></output></label>
+  <label class="sl"><span>Vitesse v<sub>0</sub></span><input type="range" id="v0" min="1" max="25" step="0.5" value="10"><output id="ov0"></output></label>
+  <label class="sl"><span>Temps t</span><input type="range" id="tc" min="0" max="1000" step="1" value="0"><output id="ot"></output></label>
+  <span class="msg" id="msg"></span>
+  <details><summary>Rappels</summary>Référentiel terrestre supposé galiléen, repère (O, x, y) : O au sol à la verticale du point de lancement, y vers le haut. Seul le poids agit (frottements négligés) : <span class="vec">a</span> = <span class="vec">g</span>, g = 9,81 m·s⁻². Longueur des flèches proportionnelle à la norme (échelles en haut à droite de l'animation).</details>
+</div>
+<div class="scene"><canvas id="cv" aria-label="Animation du mouvement de la boule dans le repère (O, x, y)"></canvas><div id="nojs" class="nojs"><b>L'animation ne peut pas démarrer ici.</b>Ce lecteur (aperçu de pièce jointe, visionneuse de fichiers…) n'exécute pas le JavaScript. Ouvrez ce lien dans Safari ou Chrome.</div></div>
+<noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<div class="blocks">
+  <section class="card">
+    <h2 style="color:var(--pos)">Vecteur position <span class="vec">OM</span></h2>
+    <div class="eq"><div>x(t) = v<sub>0</sub>·cos α · t <span class="n" id="ex"></span></div><div>y(t) = −½ g t² + v<sub>0</sub>·sin α · t + h <span class="n" id="ey"></span></div></div>
+    <div class="gr"><div class="g"><canvas id="gx"></canvas></div><div class="g"><canvas id="gy"></canvas></div></div>
+  </section>
+  <section class="card">
+    <h2 style="color:var(--v)">Vecteur vitesse <span class="vec">v</span></h2>
+    <div class="eq"><div>v<sub>x</sub>(t) = v<sub>0</sub>·cos α <span class="n" id="evx"></span></div><div>v<sub>y</sub>(t) = −g t + v<sub>0</sub>·sin α <span class="n" id="evy"></span></div></div>
+    <div class="gr"><div class="g"><canvas id="gvx"></canvas></div><div class="g"><canvas id="gvy"></canvas></div></div>
+  </section>
+  <section class="card">
+    <h2 style="color:var(--a)">Vecteur accélération <span class="vec">a</span></h2>
+    <div class="eq"><div>a<sub>x</sub>(t) = 0</div><div>a<sub>y</sub>(t) = −g <span class="n">= −9,81 m·s⁻²</span></div></div>
+    <div class="gr"><div class="g"><canvas id="gax"></canvas></div><div class="g"><canvas id="gay"></canvas></div></div>
+  </section>
+</div>
+<script>
+document.getElementById('nojs').style.display='none';
+var G=9.81,$=function(i){return document.getElementById(i)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var P={},t=0,playing=false,last=0,waitEnd=0;
+function fr(x,d){return x.toFixed(d).replace('.',',').replace(/^-/,'−')}
+function sg(x,d){return (x<0?' − ':' + ')+fr(Math.abs(x),d)}
+function niceStep(r,n){var raw=r/n,p=Math.pow(10,Math.floor(Math.log(raw)/Math.LN10)),m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
+
+function readP(){
+  P.h=+$('h').value;P.al=+$('al').value;P.v0=+$('v0').value;
+  var a=P.al*Math.PI/180;P.vx=P.v0*Math.cos(a);P.vy=P.v0*Math.sin(a);
+  if(Math.abs(P.vx)<1e-9)P.vx=0;
+  P.tf=(P.vy+Math.sqrt(P.vy*P.vy+2*G*P.h))/G;
+  $('oh').textContent=fr(P.h,1)+' m';$('oal').textContent=P.al+' °';$('ov0').textContent=fr(P.v0,1)+' m/s';
+  $('msg').textContent=P.tf<1e-6?'La boule part vers le sol depuis h = 0 : choisissez h > 0 ou α > 0.':'';
+  $('ex').textContent='= '+fr(P.vx,2)+' t';
+  $('ey').textContent='= −'+fr(G/2,2)+' t²'+sg(P.vy,2)+' t'+sg(P.h,2);
+  $('evx').textContent='= '+fr(P.vx,2)+' m/s';
+  $('evy').textContent='= −9,81 t'+sg(P.vy,2);
+  // échelles des graphiques
+  var vI=P.vy-G*P.tf;
+  P.vmin=Math.min(0,vI,P.vx);P.vmax=Math.max(0,P.vy,P.vx);
+  P.ymax=P.h+(P.vy>0?P.vy*P.vy/(2*G):0);P.xr=P.vx*P.tf;
+  P.dt=[0.05,0.1,0.2,0.25,0.5,1].filter(function(d){return P.tf/d<=22})[0]||1;
+  $('shD').parentNode.lastChild.textContent=' Positions successives (Δt = '+fr(P.dt,P.dt<0.1?2:P.dt<1?(P.dt==0.25?2:1):0)+' s)';
+}
+var X=function(t){return P.vx*t},Y=function(t){return -G/2*t*t+P.vy*t+P.h},VX=function(){return P.vx},VY=function(t){return P.vy-G*t};
+
+var W,H,S,ox,oy,dpr=1,ml=66,mr=26,mt=26,mb=34;
+function size(c){var r=c.getBoundingClientRect();dpr=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));return [r.width,r.height]}
+function fit(){
+  var s=size(cv);W=s[0];H=s[1];
+  var xr=Math.max(P.xr,0.5),yr=Math.max(P.ymax,0.5);
+  S=Math.min((W-ml-mr)/xr,(H-mt-mb)/yr);
+  ox=ml;oy=H-mb;
+}
+function px(x){return ox+x*S}function py(y){return oy-y*S}
+
+function arrow(c,x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy);if(L<1)return;
+  c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w||3;c.lineCap='round';if(dash)c.setLineDash(dash);
+  var hl=Math.min(14,L*0.45),ux=dx/L,uy=dy/L;
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*hl*0.8,y2-uy*hl*0.8);c.stroke();c.setLineDash([]);
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fill();c.restore();
+}
+function vlab(c,txt,sub,x,y,col,size){
+  c.save();c.fillStyle=col;c.strokeStyle=col;c.font='700 '+(size||18)+'px system-ui,sans-serif';c.textAlign='left';c.textBaseline='alphabetic';
+  var w=c.measureText(txt).width;c.fillText(txt,x,y);
+  var sw=0;if(sub){c.font='700 '+((size||18)*0.65)+'px system-ui,sans-serif';c.fillText(sub,x+w+1,y+5);sw=c.measureText(sub).width}
+  var ay=y-(size||18)*0.95;c.lineWidth=1.6;c.beginPath();c.moveTo(x,ay);c.lineTo(x+w+sw*0.5,ay);c.stroke();
+  c.beginPath();c.moveTo(x+w+sw*0.5,ay);c.lineTo(x+w+sw*0.5-5,ay-3);c.lineTo(x+w+sw*0.5-5,ay+3);c.closePath();c.fill();c.restore();
+}
+
+function draw(){
+  var c=ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  var kv=Math.min(W,H)*0.011,ka=Math.min(W,H)*0.011;
+  var xmax=(W-ox-mr)/S,ymax=(oy-mt)/S,st=niceStep(Math.max(xmax,ymax),10);
+  // quadrillage + graduations
+  c.font='13px system-ui,sans-serif';c.lineWidth=1;
+  for(var gx=st;gx<=xmax+1e-9;gx+=st){c.strokeStyle='#eef1f5';c.beginPath();c.moveTo(px(gx),py(0));c.lineTo(px(gx),mt-6);c.stroke();c.fillStyle='#5b6574';c.textAlign='center';c.textBaseline='top';c.fillText(fr(gx,st<1?1:0),px(gx),oy+4)}
+  for(var gy=st;gy<=ymax+1e-9;gy+=st){c.strokeStyle='#eef1f5';c.beginPath();c.moveTo(ox,py(gy));c.lineTo(W-mr+6,py(gy));c.stroke();c.fillStyle='#5b6574';c.textAlign='right';c.textBaseline='middle';c.fillText(fr(gy,st<1?1:0),ox-6,py(gy))}
+  // sol
+  c.strokeStyle='#8a6d3b';c.lineWidth=1;for(var hx=ox;hx<W;hx+=10){c.beginPath();c.moveTo(hx,oy);c.lineTo(hx-7,oy+7);c.stroke()}
+  // axes
+  arrow(c,ox-10,oy,W-8,oy,'#141a22',1.8);arrow(c,ox,oy+10,ox,8,'#141a22',1.8);
+  c.fillStyle='#141a22';c.font='italic 700 16px system-ui,sans-serif';c.textAlign='right';c.textBaseline='top';c.fillText('x (m)',W-10,oy+16);
+  c.textAlign='left';c.fillText('y (m)',ox+8,4);c.font='700 16px system-ui,sans-serif';c.textAlign='right';c.fillText('O',ox-6,oy+4);
+  // cote h
+  if(P.h>0){var hxp=ox-46;c.save();c.strokeStyle='#5b6574';c.setLineDash([3,3]);c.beginPath();c.moveTo(hxp-4,py(P.h));c.lineTo(ox,py(P.h));c.stroke();c.restore();
+    arrow(c,hxp,(oy+py(P.h))/2,hxp,py(P.h),'#5b6574',1.5);arrow(c,hxp,(oy+py(P.h))/2,hxp,oy,'#5b6574',1.5);
+    c.fillStyle='#fff';c.fillRect(hxp-9,(oy+py(P.h))/2-10,18,20);c.fillStyle='#141a22';c.font='italic 700 16px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('h',hxp,(oy+py(P.h))/2)}
+  if(P.tf<1e-6){ball(px(0),py(0));return}
+  // trajectoire
+  if($('shT').checked){
+    c.save();c.strokeStyle='#9fd5b2';c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();
+    for(var i=0;i<=120;i++){var tt=P.tf*i/120;i?c.lineTo(px(X(tt)),py(Y(tt))):c.moveTo(px(X(tt)),py(Y(tt)))}c.stroke();c.restore();
+    c.save();c.strokeStyle='#1f9d4c';c.lineWidth=3;c.beginPath();
+    for(i=0;i<=120;i++){tt=t*i/120;i?c.lineTo(px(X(tt)),py(Y(tt))):c.moveTo(px(X(tt)),py(Y(tt)))}c.stroke();c.restore();
+  }
+  if($('shD').checked){c.fillStyle='#1f9d4c';for(var td=0;td<=t+1e-9;td+=P.dt){c.beginPath();c.arc(px(X(td)),py(Y(td)),3.5,0,7);c.fill()}}
+  // vecteur v0 initial et angle α
+  var x0=px(0),y0=py(P.h),L0=P.v0*kv,a=P.al*Math.PI/180;
+  arrow(c,x0,y0,x0+L0*Math.cos(a),y0-L0*Math.sin(a),'#8db8e3',2,[5,4]);
+  c.save();c.strokeStyle='#8db8e3';c.setLineDash([4,4]);c.lineWidth=1.2;c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+L0+10,y0);c.stroke();c.restore();
+  if(P.al!=0){var r=Math.min(46,L0*0.6);c.save();c.strokeStyle='#141a22';c.lineWidth=1.5;c.beginPath();c.arc(x0,y0,r,a>0?-a:0,a>0?0:-a);c.stroke();
+    c.fillStyle='#141a22';c.font='italic 700 16px system-ui,sans-serif';c.textAlign='left';c.textBaseline='middle';c.fillText('α',x0+r+4,y0-Math.sin(a/2)*(r+8));c.restore()}
+  if(t===0)vlab(c,'v','0',x0+L0*Math.cos(a)+6,y0-L0*Math.sin(a)-4,'#5f93c9',17);
+  // point M
+  var mx=px(X(t)),my=py(Y(t));
+  var comp=$('shC').checked;
+  if($('shP').checked){
+    if(comp){c.save();c.strokeStyle=getVar('--pos');c.globalAlpha=.55;c.setLineDash([5,4]);c.lineWidth=1.5;c.beginPath();c.moveTo(mx,my);c.lineTo(mx,oy);c.moveTo(mx,my);c.lineTo(ox,my);c.stroke();c.restore();
+      c.fillStyle=getVar('--pos');c.font='700 14px system-ui,sans-serif';c.textAlign='center';c.textBaseline='top';c.fillText('x = '+fr(X(t),2),mx,oy+18);c.textAlign='right';c.textBaseline='middle';c.fillStyle='#fff';c.fillRect(ox-62,my-9,58,18);c.fillStyle=getVar('--pos');c.fillText('y = '+fr(Y(t),2),ox-6,my)}
+    arrow(c,ox,oy,mx,my,getVar('--pos'),3);vlab(c,'OM','',(ox+mx)/2-28,(oy+my)/2-6,getVar('--pos'),17);
+  }
+  if($('shA').checked){
+    arrow(c,mx,my,mx,my+G*ka,getVar('--a'),3.5);vlab(c,'a','',mx+8,my+G*ka-4,getVar('--a'),18);
+  }
+  if($('shV').checked){
+    var vx=VX(t)*kv,vy=VY(t)*kv;
+    if(comp){arrow(c,mx,my,mx+vx,my,getVar('--v'),2,[5,4]);arrow(c,mx,my,mx,my-vy,getVar('--v'),2,[5,4]);
+      if(Math.abs(vx)>16)vlab(c,'v','x',mx+vx+4,my+20,getVar('--v'),15);if(Math.abs(vy)>16)vlab(c,'v','y',mx-24,my-vy/2+6,getVar('--v'),15)}
+    arrow(c,mx,my,mx+vx,my-vy,getVar('--v'),3.5);vlab(c,'v','',mx+vx+6,my-vy-6,getVar('--v'),18);
+  }
+  ball(mx,my);
+  c.fillStyle='#141a22';c.font='700 13px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle';
+  c.fillText('M',mx-12,my-12);
+  // échelles + temps
+  c.font='600 14px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle';
+  var ex=W-mr;c.fillStyle='#141a22';c.fillText('t = '+fr(t,2)+' s',ex,mt);
+  if($('shV').checked){arrow(c,ex-10*kv,mt+24,ex,mt+24,getVar('--v'),3);c.fillStyle=getVar('--v');c.fillText('10 m/s',ex-10*kv-8,mt+24)}
+  if($('shA').checked){arrow(c,ex-10*ka,mt+46,ex,mt+46,getVar('--a'),3);c.fillStyle=getVar('--a');c.fillText('10 m/s²',ex-10*ka-8,mt+46)}
+}
+var vars={};function getVar(n){return vars[n]||(vars[n]=getComputedStyle(document.documentElement).getPropertyValue(n).trim())}
+function ball(x,y){var c=ctx;c.save();var g=c.createRadialGradient(x-3,y-3,1,x,y,10);g.addColorStop(0,'#9aa3ad');g.addColorStop(1,'#2b323b');c.fillStyle=g;c.beginPath();c.arc(x,y,9,0,7);c.fill();c.restore()}
+
+// petits graphiques
+var GR=[
+ {id:'gx',f:X,lab:'x',u:'m',col:'--pos',r:function(){return [0,Math.max(P.xr,0.1)]}},
+ {id:'gy',f:Y,lab:'y',u:'m',col:'--pos',r:function(){return [0,Math.max(P.ymax,0.1)]}},
+ {id:'gvx',f:VX,lab:'vx',u:'m/s',col:'--v',r:function(){return [P.vmin,P.vmax]}},
+ {id:'gvy',f:VY,lab:'vy',u:'m/s',col:'--v',r:function(){return [P.vmin,P.vmax]}},
+ {id:'gax',f:function(){return 0},lab:'ax',u:'m/s²',col:'--a',r:function(){return [-12,3]}},
+ {id:'gay',f:function(){return -G},lab:'ay',u:'m/s²',col:'--a',r:function(){return [-12,3]}}
+];
+function graph(o){
+  var cvg=$(o.id),s=size(cvg),w=s[0],h=s[1],c=cvg.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle='#fff';c.fillRect(0,0,w,h);
+  var L=38,R=8,T=20,B=18,rg=o.r(),y0=rg[0],y1=rg[1],pad=(y1-y0)*0.08||1;y0-=pad;y1+=pad;
+  var tm=Math.max(P.tf,0.1),gx=function(v){return L+v/tm*(w-L-R)},gy=function(v){return T+(y1-v)/(y1-y0)*(h-T-B)};
+  c.font='11px system-ui,sans-serif';c.lineWidth=1;
+  var st=niceStep(y1-y0,4);
+  for(var v=Math.ceil(y0/st)*st;v<=y1;v+=st){c.strokeStyle='#eef1f5';c.beginPath();c.moveTo(L,gy(v));c.lineTo(w-R,gy(v));c.stroke();c.fillStyle='#5b6574';c.textAlign='right';c.textBaseline='middle';c.fillText(fr(Math.abs(v)<1e-9?0:v,st<1?1:0),L-3,gy(v))}
+  var stt=niceStep(tm,4);
+  for(var u=stt;u<=tm+1e-9;u+=stt){c.strokeStyle='#eef1f5';c.beginPath();c.moveTo(gx(u),T);c.lineTo(gx(u),h-B);c.stroke();c.fillStyle='#5b6574';c.textAlign='center';c.textBaseline='top';c.fillText(fr(u,stt<1?1:0),gx(u),h-B+2)}
+  var z=(y0<0&&y1>0)?gy(0):h-B;
+  c.strokeStyle='#141a22';c.lineWidth=1.3;c.beginPath();c.moveTo(L,T-4);c.lineTo(L,h-B);c.moveTo(L,z);c.lineTo(w-R,z);c.stroke();
+  c.fillStyle='#141a22';c.textAlign='right';c.textBaseline='bottom';c.fillText('t (s)',w-R,z-2);
+  var col=getVar(o.col);
+  if(P.tf>0){c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();for(var i=0;i<=80;i++){var tt=t*i/80;i?c.lineTo(gx(tt),gy(o.f(tt))):c.moveTo(gx(tt),gy(o.f(tt)))}c.stroke();
+    c.fillStyle=col;c.beginPath();c.arc(gx(t),gy(o.f(t)),4,0,7);c.fill()}
+  c.font='700 13px system-ui,sans-serif';c.textAlign='left';c.textBaseline='top';c.fillStyle=col;
+  var nm=o.lab.length>1?o.lab[0]:o.lab,sb=o.lab.length>1?o.lab.slice(1):'';
+  c.fillText(nm,L+4,2);var wn=c.measureText(nm).width;c.font='700 10px system-ui,sans-serif';c.fillText(sb,L+4+wn,8);var ws=c.measureText(sb).width;
+  c.font='700 13px system-ui,sans-serif';c.fillText('(t) en '+o.u,L+5+wn+ws,2);
+  c.textAlign='right';c.fillText(o.lab.replace(/^(.)(.+)$/,'$1$2')+' = '+fr(o.f(t),2),w-R,2);
+}
+function drawAll(){try{draw()}catch(e){}for(var i=0;i<GR.length;i++){try{graph(GR[i])}catch(e){}}
+  $('ot').textContent=fr(t,2)+' s';if(!sliding)$('tc').value=P.tf>0?Math.round(t/P.tf*1000):0}
+var sliding=false;
+
+function loop(ts){
+  if(!playing)return;
+  var dt=last?(ts-last)/1000:0;last=ts;
+  if(waitEnd){if(ts>waitEnd){waitEnd=0;t=0}else{requestAnimationFrame(loop);return}}
+  else{t+=dt*(+$('slow').value);if(t>=P.tf){t=P.tf;if($('rep').checked)waitEnd=ts+1200;else playing=false}}
+  drawAll();if(playing)requestAnimationFrame(loop);
+}
+function play(){if(P.tf<=0)return;if(t>=P.tf)t=0;playing=true;last=0;waitEnd=0;requestAnimationFrame(loop)}
+$('go').onclick=function(){t=0;play()};
+$('pause').onclick=function(){if(playing){playing=false;this.textContent='Reprendre'}else{this.textContent='Pause';play()}};
+$('raz').onclick=function(){playing=false;t=0;$('pause').textContent='Pause';drawAll()};
+['h','al','v0'].forEach(function(k){$(k).addEventListener('input',function(){playing=false;t=0;$('pause').textContent='Pause';readP();fit();drawAll()})});
+$('tc').addEventListener('input',function(){sliding=true;playing=false;t=P.tf*this.value/1000;drawAll();sliding=false});
+['shP','shV','shA','shC','shT','shD','slow'].forEach(function(k){$(k).addEventListener('change',drawAll)});
+window.addEventListener('resize',function(){fit();drawAll()});
+readP();fit();drawAll();
+</script>
+</body>
+</html>
