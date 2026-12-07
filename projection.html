@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection d'une force dans un repère</title>
+<style>
+  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;height:100%;overflow:hidden}
+  #wrap{display:flex;flex-direction:column;height:100vh}
+  h1{font-size:17px;margin:6px 10px 2px}
+  #zone{flex:1;min-height:0;position:relative;overflow:hidden}
+  canvas{display:block;position:absolute;left:0;top:0}
+  #panel{padding:4px 10px 8px;border-top:1px solid #ccc;font-size:14px}
+  .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:3px 0}
+  label{white-space:nowrap}
+  input[type=range]{width:150px;vertical-align:middle}
+  .val{display:inline-block;min-width:52px;font-weight:bold}
+  button{font-size:14px;padding:3px 10px;border:1px solid #555;background:#f3f3f3;border-radius:4px}
+  #res{font-size:15px}
+  #res b{font-size:16px}
+  details{font-size:13px;margin-top:2px}
+  .mag{color:#c0007a}.blu{color:#0040c0}.grn{color:#007a2e}
+  #nojs{color:#c00;font-weight:bold;padding:10px}
+</style>
+</head>
+<body>
+<noscript><div id="nojs">Ouvrez ce lien dans Safari ou Chrome (le JavaScript est nécessaire).</div></noscript>
+<div id="wrap">
+  <h1>Projection d'une force dans un repère (O ; x ; y)</h1>
+  <div id="zone"><canvas id="cv"></canvas></div>
+  <div id="panel">
+    <div class="row">
+      <label>Valeur F : <input type="range" id="F" min="1" max="10" step="0.5" value="6"> <span class="val" id="vF"></span></label>
+      <label>Angle : <input type="range" id="ang" min="0" max="360" step="5" value="35"> <span class="val" id="vA"></span></label>
+      <label>Angle mesuré depuis :
+        <select id="ref"><option value="x">l'axe (Ox)</option><option value="y">l'axe (Oy)</option></select></label>
+      <button id="play">Faire tourner</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="cF" checked> force <span class="mag">F</span></label>
+      <label><input type="checkbox" id="cX" checked> composante <span class="blu">F<sub>x</sub></span></label>
+      <label><input type="checkbox" id="cY" checked> composante <span class="grn">F<sub>y</sub></span></label>
+      <label><input type="checkbox" id="cP" checked> pointillés de projection</label>
+      <label><input type="checkbox" id="cV"> masquer les valeurs (mode « défi »)</label>
+    </div>
+    <div class="row" id="res"></div>
+    <details><summary>Rappel de cours</summary>
+      Si α est l'angle entre <b>F</b> et l'axe (Ox) : F<sub>x</sub> = F·cos α et F<sub>y</sub> = F·sin α.<br>
+      Si l'angle est mesuré depuis (Oy), les rôles s'échangent : F<sub>x</sub> = ± F·sin α et F<sub>y</sub> = ± F·cos α.<br>
+      Le <b>signe</b> se lit sur le schéma : composante positive si elle pointe dans le sens de l'axe, négative sinon.
+      Réciproquement, F = √(F<sub>x</sub>² + F<sub>y</sub>²). Échelle : 1 N ↔ 1 carreau.
+    </details>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),zone=document.getElementById('zone');
+var $=function(i){return document.getElementById(i);};
+var playing=false,last=0;
+function size(){var w=zone.clientWidth,h=zone.clientHeight;var r=window.devicePixelRatio||1;
+  cv.width=w*r;cv.height=h*r;cv.style.width=w+'px';cv.style.height=h+'px';ctx.setTransform(r,0,0,r,0,0);draw();}
+function arrow(x1,y1,x2,y2,col,lw,dash){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;
+  if(dash&&ctx.setLineDash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  if(ctx.setLineDash)ctx.setLineDash([]);var a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);
+  if(L>4){var s=Math.min(14,L*0.4);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-s*Math.cos(a-0.4),y2-s*Math.sin(a-0.4));
+  ctx.lineTo(x2-s*Math.cos(a+0.4),y2-s*Math.sin(a+0.4));ctx.closePath();ctx.fill();}ctx.restore();}
+function fmt(v){var s=(Math.abs(v)<0.005?0:v).toFixed(2);return s.replace('.',',');}
+function draw(){try{
+  var w=zone.clientWidth,h=zone.clientHeight;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  var F=parseFloat($('F').value),A=parseFloat($('ang').value),ref=$('ref').value;
+  $('vF').textContent=F.toString().replace('.',',')+' N';$('vA').textContent=A+'°';
+  var th=(ref==='x'?A:90-A)*Math.PI/180; // angle depuis Ox, sens trigo
+  var u=Math.min(w,h)/24, ox=w/2, oy=h/2;
+  // quadrillage
+  ctx.strokeStyle='#e6e6e6';ctx.lineWidth=1;
+  for(var i=-30;i<=30;i++){ctx.beginPath();ctx.moveTo(ox+i*u,0);ctx.lineTo(ox+i*u,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,oy+i*u);ctx.lineTo(w,oy+i*u);ctx.stroke();}
+  arrow(20,oy,w-15,oy,'#222',1.5);arrow(ox,h-10,ox,15,'#222',1.5);
+  ctx.fillStyle='#222';ctx.font='16px Arial';ctx.fillText('x',w-24,oy-8);ctx.fillText('y',ox+8,25);ctx.fillText('O',ox-18,oy+18);
+  var fx=F*Math.cos(th),fy=F*Math.sin(th),ex=ox+fx*u,ey=oy-fy*u;
+  if($('cP').checked){arrow(ex,ey,ex,oy,'#888',1,[5,5]);arrow(ex,ey,ox,ey,'#888',1,[5,5]);}
+  if($('cX').checked)arrow(ox,oy,ex,oy,'#0040c0',4);
+  if($('cY').checked)arrow(ox,oy,ox,ey,'#007a2e',4);
+  if($('cF').checked){arrow(ox,oy,ex,ey,'#c0007a',4);ctx.fillStyle='#c0007a';ctx.font='bold 18px Arial';ctx.fillText('F',ex+8,ey-6);}
+  // arc d'angle
+  ctx.strokeStyle='#c0007a';ctx.lineWidth=1.5;var r=2.2*u,Ar=A*Math.PI/180,c0,c1,anti,mid;
+  if(ref==='x'){c0=0;c1=-Ar;anti=true;mid=-Ar/2;}else{c0=-Math.PI/2;c1=-Math.PI/2+Ar;anti=false;mid=-Math.PI/2+Ar/2;}
+  if(Ar>0){ctx.beginPath();ctx.arc(ox,oy,r,c0,c1,anti);ctx.stroke();
+  ctx.fillStyle='#c0007a';ctx.font='16px Arial';ctx.fillText('α',ox+(r+12)*Math.cos(mid)-5,oy+(r+12)*Math.sin(mid)+5);}
+  var hide=$('cV').checked,t;
+  if(hide){t='<span>Prédisez le <b>signe</b> et l\'<b>expression</b> de F<sub>x</sub> et F<sub>y</sub>, puis décochez « masquer » pour vérifier.</span>';}
+  else{    t='<span class="blu">F<sub>x</sub> = <b>'+fmt(fx)+' N</b></span><span class="grn">F<sub>y</sub> = <b>'+fmt(fy)+' N</b></span>'+
+      '<span>Vérification : √(F<sub>x</sub>² + F<sub>y</sub>²) = '+fmt(Math.hypot(fx,fy))+' N</span>';}
+  $('res').innerHTML=t;
+}catch(e){}}
+function loop(ts){if(!playing)return;if(!last)last=ts;var dt=(ts-last)/1000;last=ts;
+  var a=parseFloat($('ang').value)+dt*20;if(a>360)a-=360;$('ang').value=a;draw();requestAnimationFrame(loop);}
+$('play').onclick=function(){playing=!playing;this.textContent=playing?'Pause':'Faire tourner';last=0;if(playing)requestAnimationFrame(loop);};
+['F','ang','ref','cF','cX','cY','cP','cV'].forEach(function(i){$(i).addEventListener('input',draw);$(i).addEventListener('change',draw);});
+window.addEventListener('resize',size);size();
+})();
+</script>
+</body>
+</html>

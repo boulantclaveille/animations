@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Équilibre d'un solide sur un plan incliné</title>
+<style>
+  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;height:100%;overflow:hidden}
+  #wrap{display:flex;flex-direction:column;height:100vh}
+  h1{font-size:17px;margin:6px 10px 2px}
+  #zone{flex:1;min-height:0;position:relative;overflow:hidden}
+  canvas{display:block;position:absolute;left:0;top:0}
+  #panel{padding:4px 10px 8px;border-top:1px solid #ccc;font-size:14px}
+  .row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:3px 0}
+  label{white-space:nowrap}
+  input[type=range]{width:140px;vertical-align:middle}
+  .val{display:inline-block;min-width:48px;font-weight:bold}
+  #res span{margin-right:16px}
+  details{font-size:13px;margin-top:2px}
+  .mag{color:#c0007a}.blu{color:#0040c0}.grn{color:#007a2e}
+  #nojs{color:#c00;font-weight:bold;padding:10px}
+</style>
+</head>
+<body>
+<noscript><div id="nojs">Ouvrez ce lien dans Safari ou Chrome (le JavaScript est nécessaire).</div></noscript>
+<div id="wrap">
+  <h1>Équilibre d'un solide sur un plan incliné : ΣF = 0</h1>
+  <div id="zone"><canvas id="cv"></canvas></div>
+  <div id="panel">
+    <div class="row">
+      <label>Inclinaison α : <input type="range" id="al" min="5" max="60" step="1" value="25"> <span class="val" id="vA"></span></label>
+      <label>Masse m : <input type="range" id="m" min="1" max="50" step="1" value="30"> <span class="val" id="vM"></span></label>
+      <label>Situation :
+        <select id="mode"><option value="corde">retenu par une corde, sans frottement</option><option value="frot">immobile grâce aux frottements</option></select></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="cP" checked> poids <span class="mag">P</span></label>
+      <label><input type="checkbox" id="cR" checked> réaction <span class="mag">R</span></label>
+      <label><input type="checkbox" id="cT" checked> <span class="mag" id="lT">tension T</span></label>
+      <label><input type="checkbox" id="cC"> composantes de <span class="mag">P</span> (<span class="blu">P<sub>x</sub></span>, <span class="grn">P<sub>y</sub></span>)</label>
+      <label><input type="checkbox" id="cXY" checked> repère (x le long de la pente)</label>
+      <label><input type="checkbox" id="cS"> forces bout à bout</label>
+      <label><input type="checkbox" id="cV"> masquer les valeurs</label>
+    </div>
+    <div class="row" id="res"></div>
+    <details><summary>Rappel de cours</summary>
+      Principe d'inertie : le solide est immobile dans un référentiel galiléen, donc <b>P + R + T = 0</b> (vecteurs).
+      On projette sur (Ox), parallèle à la pente vers le haut, et sur (Oy), perpendiculaire au plan :<br>
+      P<sub>x</sub> = −m·g·sin α ; P<sub>y</sub> = −m·g·cos α. Sur (Ox) : T − m·g·sin α = 0. Sur (Oy) : R − m·g·cos α = 0.<br>
+      « Forces bout à bout » : mises l'une après l'autre, des forces de somme nulle forment un triangle <b>fermé</b>.
+      Longueur des flèches proportionnelle à la valeur des forces (échelle indiquée à l'écran). g = 9,81 N/kg.
+    </details>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),zone=document.getElementById('zone');
+var $=function(i){return document.getElementById(i);};var g=9.81;
+function size(){var w=zone.clientWidth,h=zone.clientHeight,r=window.devicePixelRatio||1;
+  cv.width=w*r;cv.height=h*r;cv.style.width=w+'px';cv.style.height=h+'px';ctx.setTransform(r,0,0,r,0,0);draw();}
+function arrow(x1,y1,x2,y2,col,lw,dash){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;
+  if(dash&&ctx.setLineDash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  if(ctx.setLineDash)ctx.setLineDash([]);var a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);
+  if(L>4){var s=Math.min(14,L*0.4);ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-s*Math.cos(a-0.4),y2-s*Math.sin(a-0.4));
+  ctx.lineTo(x2-s*Math.cos(a+0.4),y2-s*Math.sin(a+0.4));ctx.closePath();ctx.fill();}ctx.restore();}
+function lab(t,x,y,col){ctx.fillStyle=col;ctx.font='bold 17px Arial';ctx.fillText(t,x,y);}
+function f(v){return (Math.round(v*10)/10).toString().replace('.',',');}
+function draw(){try{
+  var w=zone.clientWidth,h=zone.clientHeight;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  var al=parseFloat($('al').value),m=parseFloat($('m').value),mode=$('mode').value,a=al*Math.PI/180;
+  $('vA').textContent=al+'°';$('vM').textContent=m+' kg';$('lT').textContent=mode==='corde'?'tension T':'frottement f';
+  var P=m*g,Pt=P*Math.sin(a),Pn=P*Math.cos(a);
+  var side=$('cS').checked,W=side?w*0.62:w;
+  // plan
+  var x0=W*0.06,y0=h*0.92,L=Math.min(W*0.85,(h*0.8)/Math.sin(a)*0.95);
+  var x1=x0+L*Math.cos(a),y1=y0-L*Math.sin(a);
+  ctx.fillStyle='#e9e9e9';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.lineTo(x1,y1);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x0,y0,50,-a,0,false);ctx.stroke();ctx.fillStyle='#333';ctx.font='16px Arial';ctx.fillText('α',x0+56,y0-8);
+  // bloc
+  var ux=Math.cos(a),uy=-Math.sin(a),nx=-Math.sin(a),ny=-Math.cos(a); // ecran: u le long de la pente vers le haut, n normale sortante
+  var bx=x0+0.55*L*ux,by=y0+0.55*L*uy,bw=60,bh=40;
+  ctx.save();ctx.translate(bx,by);ctx.rotate(-a);ctx.fillStyle='#fff';ctx.strokeStyle='#333';ctx.lineWidth=2;
+  ctx.fillRect(-bw/2,-bh,bw,bh);ctx.strokeRect(-bw/2,-bh,bw,bh);ctx.restore();
+  var gx=bx+nx*bh/2,gy=by+ny*bh/2;
+  if(mode==='corde'){ctx.strokeStyle='#555';ctx.lineWidth=2;var ax=bx+ux*(bw/2)+nx*bh/2,ay=by+uy*(bw/2)+ny*bh/2;
+    var kx=x0+0.93*L*ux+nx*bh/2,ky=y0+0.93*L*uy+ny*bh/2;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(kx,ky);ctx.stroke();
+    ctx.fillStyle='#555';ctx.beginPath();ctx.arc(kx,ky,4,0,7);ctx.fill();}
+  var k=Math.min(h*0.38,W*0.3)/(50*g); // px par N, fixe
+  ctx.fillStyle='#555';ctx.font='13px Arial';ctx.fillText('Échelle : '+f(100*k)+' px ↔ 100 N',10,18);
+  if($('cXY').checked){arrow(gx,gy,gx+ux*110,gy+uy*110,'#999',1.2);arrow(gx,gy,gx+nx*110,gy+ny*110,'#999',1.2);
+    ctx.fillStyle='#777';ctx.font='15px Arial';ctx.fillText('x',gx+ux*118,gy+uy*118);ctx.fillText('y',gx+nx*118-4,gy+ny*118);}
+  if($('cC').checked){arrow(gx,gy,gx-ux*Pt*k,gy-uy*Pt*k,'#0040c0',3,[6,4]);arrow(gx,gy,gx-nx*Pn*k,gy-ny*Pn*k,'#007a2e',3,[6,4]);
+    lab('Px',gx-ux*Pt*k-28,gy-uy*Pt*k,'#0040c0');lab('Py',gx-nx*Pn*k+6,gy-ny*Pn*k+14,'#007a2e');}
+  if($('cP').checked){arrow(gx,gy,gx,gy+P*k,'#c0007a',4);lab('P',gx+8,gy+P*k,'#c0007a');}
+  if($('cR').checked){arrow(gx,gy,gx+nx*Pn*k,gy+ny*Pn*k,'#c0007a',4);lab('R',gx+nx*Pn*k-20,gy+ny*Pn*k,'#c0007a');}
+  if($('cT').checked){arrow(gx,gy,gx+ux*Pt*k,gy+uy*Pt*k,'#c0007a',4);lab(mode==='corde'?'T':'f',gx+ux*Pt*k+4,gy+uy*Pt*k-8,'#c0007a');}
+  if(side){var sx=w*0.8,sy=h*0.12;ctx.fillStyle='#333';ctx.font='bold 14px Arial';ctx.fillText('Forces bout à bout',w*0.66,sy-0);
+    var p1x=sx,p1y=sy+20,p2x=p1x,p2y=p1y+P*k,p3x=p2x+nx*Pn*k,p3y=p2y+ny*Pn*k,p4x=p3x+ux*Pt*k,p4y=p3y+uy*Pt*k;
+    arrow(p1x,p1y,p2x,p2y,'#c0007a',3);lab('P',p1x+6,(p1y+p2y)/2,'#c0007a');
+    arrow(p2x,p2y,p3x,p3y,'#c0007a',3);lab('R',(p2x+p3x)/2-22,(p2y+p3y)/2,'#c0007a');
+    arrow(p3x,p3y,p4x,p4y,'#c0007a',3);lab(mode==='corde'?'T':'f',(p3x+p4x)/2-6,(p3y+p4y)/2-8,'#c0007a');
+    ctx.fillStyle='#007a2e';ctx.font='14px Arial';ctx.fillText('Le triangle se referme : ΣF = 0',w*0.64,Math.min(h-10,p2y+30));}
+  var t;if($('cV').checked){t='<span>Calculez P, '+(mode==='corde'?'T':'f')+' et R, puis décochez « masquer » pour vérifier.</span>';}
+  else{t='<span class="mag">P = m·g = <b>'+f(P)+' N</b></span><span class="mag">'+(mode==='corde'?'T':'f')+' = m·g·sin α = <b>'+f(Pt)+' N</b></span><span class="mag">R = m·g·cos α = <b>'+f(Pn)+' N</b></span>';}
+  $('res').innerHTML=t;
+}catch(e){}}
+['al','m','mode','cP','cR','cT','cC','cXY','cS','cV'].forEach(function(i){$(i).addEventListener('input',draw);$(i).addEventListener('change',draw);});
+window.addEventListener('resize',size);size();
+})();
+</script>
+</body>
+</html>
