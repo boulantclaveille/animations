@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tube de Thomson</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clair, posé, un outil de cours projeté au tableau
+   IDEA: le tube cathodique lui-même, verre sous vide et écran phosphorescent
+   PICTURE: le tube en coupe sur fond nuit, l'électron qui file, les vecteurs vivants
+   COLOUR and TYPE: nuit bleutée, vert phosphore, armatures + rouge / - bleu ; Source Sans 3
+   LAYOUT: tube en haut sur toute la largeur, réglages gauche = accélération, droite = déviation */
+:root{--bg:#f3f5f8;--ink:#141a22;--mute:#5b6574;--card:#fff;--line:#d9dee6}
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0d1117);--ink:light-dark(#141a22,#e7ecf3);--mute:light-dark(#5b6574,#9aa6b5);--card:light-dark(#fff,#161d27);--line:light-dark(#d9dee6,#273141);--acc:#2a6fdb;--E:#e08a00;--F:#d0289c;--v:#0a84c6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{padding:10px max(1.2vw,8px) 6px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:15px}
+.tube{margin:0 max(1.2vw,8px);background:#fff;border:1px solid #cfd6e0;border-radius:14px;position:relative}
+.tube::before{content:"";display:block;padding-top:44%}
+.tube canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px max(3vw,14px)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7aa7ff;outline-offset:2px}
+label.ck{display:inline-flex;gap:6px;align-items:center;min-height:44px;font-size:15px}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;padding:4px max(3vw,14px) 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:21px;margin:0 0 10px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-bottom:10px}
+.sl span{font-weight:600}.sl output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.sl input{grid-column:1/-1;width:100%;height:32px;accent-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;padding-left:10px}
+.eq{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#eef3fb,#1b2533);font-size:15px}
+.msg{font-weight:700;color:#e5484d;min-height:1.2em;margin-top:8px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);padding:0 max(3vw,14px) 24px}
+.leg b{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+@media(max-width:600px){.tube{border-radius:10px}td{font-size:14px}}
+/* tout sur un écran : l'animation prend toute la hauteur restante, réglages minimaux */
+.bt{display:none}
+@media(min-width:900px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;font-size:14px}
+ body>*{flex:none}header,.leg{display:none}.bt{display:inline;font-size:17px;margin-right:6px}
+ .tube{flex:1 1 0;min-height:260px;margin-top:6px}.tube::before{display:none}
+ .bar{padding:3px max(1.2vw,8px);gap:2px 12px}
+ button,select,label.ck{min-height:30px;font-size:14px}button{padding:0 12px;border-radius:8px}select{font-size:14px;border-radius:8px}
+ .cols{padding:0 max(1.2vw,8px) 4px;gap:8px}
+ .card{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:0 14px;align-content:start;padding:4px 12px;border-radius:10px}
+ .card h2{grid-column:1;font-size:15px;margin:0}
+ .sl{grid-column:1;grid-template-columns:auto minmax(60px,1fr) auto;margin:0;font-size:13px;gap:0 8px}.sl span{font-weight:600}
+ .sl input{grid-column:2;grid-row:1;height:20px}.sl output{grid-column:3}
+ .card table{grid-column:2;grid-row:1/span 5;margin:0;font-size:13px;align-self:center;display:block}
+ .card tbody{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.card tr{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+ td{padding:1px 0;border:0}
+ .eq,.msg{grid-column:1}.eq{margin:1px 0 0;padding:0 8px;font-size:13px;border-radius:6px}.msg{margin:0;font-size:13px;min-height:0}
+}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;font-size:15px;color:#7a2a12;background:#fff7f2;border-radius:inherit;gap:4px}
+details.eq summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tube de Thomson : accélérer puis dévier un électron</h1>
+  <p>Mouvement d'une particule chargée dans un champ électrique uniforme</p>
+</header>
+<div class="tube"><canvas id="cv" aria-label="Schéma animé du tube de Thomson"></canvas><div id="nojs" class="nojs"><b>L'animation ne peut pas démarrer ici.</b><br>Ce lecteur (aperçu de pièce jointe, visionneuse de fichiers…) n'exécute pas le JavaScript. Enregistrez le fichier sur l'appareil puis ouvrez-le avec Chrome, Safari ou Firefox.</div></div>
+<div class="bar">
+  <strong class="bt">Tube de Thomson</strong>
+  <button class="go" id="go">Lancer l'électron</button>
+  <button id="pause">Pause</button>
+  <button id="clr">Effacer les impacts</button>
+  <label class="ck"><input type="checkbox" id="rep" checked> Répéter</label>
+  <label class="ck"><input type="checkbox" id="shE" checked> <b style="color:var(--E)">Vecteur</b> <span class="vec">E</span></label>
+  <label class="ck"><input type="checkbox" id="shF" checked> <b style="color:var(--F)">Vecteur</b> <span class="vec">F</span></label>
+  <label class="ck"><input type="checkbox" id="shV"> <b style="color:var(--v)">Vecteur</b> <span class="vec">v</span></label>
+  <label class="ck"><input type="checkbox" id="shT"> Trajectoire théorique</label>
+  <label class="ck">Ralenti <select id="spd"><option value="1e8">× 10⁸</option><option value="3e8" selected>× 3·10⁸</option><option value="1e9">× 10⁹</option></select></label>
+</div>
+<div class="cols">
+  <section class="card">
+    <h2>Chambre d'accélération</h2>
+    <div class="sl"><span>Tension U<sub>AC</sub> = V<sub>A</sub> − V<sub>C</sub></span><output id="oU1"></output><input type="range" id="U1" min="500" max="5000" step="100" value="2000"></div>
+    <div class="sl"><span>Distance d entre armatures</span><output id="od1"></output><input type="range" id="d1" min="1" max="6" step="0.5" value="3"></div>
+    <table id="tA"></table>
+    <details class="eq"><summary>Rappel du cours</summary>Champ uniforme de A (+) vers C (−). L'électron (q = −e) subit <span class="vec">F</span> = −e<span class="vec">E</span>, dirigée de C vers A : il est accéléré. Théorème de l'énergie cinétique : ½ m v<sub>0</sub>² = eU<sub>AC</sub>.</details>
+  </section>
+  <section class="card">
+    <h2>Chambre de déviation</h2>
+    <div class="sl"><span>Tension U = V<sub>haut</sub> − V<sub>bas</sub></span><output id="oU2"></output><input type="range" id="U2" min="-1000" max="1000" step="20" value="400"></div>
+    <div class="sl"><span>Distance d entre armatures</span><output id="od2"></output><input type="range" id="d2" min="2" max="8" step="0.5" value="4"></div>
+    <table id="tD"></table>
+    <details class="eq"><summary>Rappel du cours et dimensions</summary>Longueur des armatures ℓ = 8 cm, écran à D = 11 cm de leur sortie. Trajectoire parabolique entre les armatures : y(x) = eE x² ⁄ (2 m v<sub>0</sub>²). Échelles : 1 cm ↔ 4·10⁴ V/m (accélération), 1 cm ↔ 1·10⁴ V/m (déviation) ; <span class="vec">F</span> à la même échelle que <span class="vec">E</span>. Poids négligé.</details>
+    <div class="msg" id="msg"></div>
+  </section>
+</div>
+<div class="leg">
+  <span><b style="background:var(--E)"></b>champ <span class="vec">E</span></span>
+  <span><b style="background:var(--F)"></b>force <span class="vec">F</span> = q<span class="vec">E</span> (même échelle que <span class="vec">E</span> dans chaque chambre)</span>
+  <span><b style="background:var(--v)"></b>vitesse <span class="vec">v</span></span>
+  <span>Échelles des vecteurs : 1 cm ↔ 4·10⁴ V/m (accélération), 1 cm ↔ 1·10⁴ V/m (déviation). Poids négligé, calcul non relativiste.</span>
+</div>
+<script>
+{
+const C={e:1.602e-19,m:9.109e-31,c:2.998e8};
+const G={xc:1.5,xD:10,L:8,xS:29,WX:30.6,WY:12.9,y0:-8};
+const kA=4e4,kD=1e4,VMAX=6.5;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+document.getElementById('nojs').style.display='none';
+if(!ctx.roundRect)ctx.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const P={};let ph,run=false,paused=false,tReal=0,last=0,trail=[],impacts=[],wait=0;
+
+function sci(x,n=3){if(!isFinite(x))return'—';if(x===0)return'0';const e=Math.floor(Math.log10(Math.abs(x)));
+  if(e>=-2&&e<=3)return x.toLocaleString('fr-FR',{maximumSignificantDigits:n});
+  const m=x/10**e;return m.toLocaleString('fr-FR',{maximumSignificantDigits:n})+' × 10<sup>'+e+'</sup>'}
+const fr=(x,d=1)=>x.toLocaleString('fr-FR',{maximumFractionDigits:d});
+
+function phys(){
+  const d1=P.d1/100,d2=P.d2/100,L=G.L/100,D=(G.xS-G.xD-G.L)/100;
+  const E1=P.U1/d1,F1=C.e*E1,a1=F1/C.m,v0=Math.sqrt(2*C.e*P.U1/C.m);
+  const ay=C.e*P.U2/(C.m*d2),E2=Math.abs(P.U2)/d2,F2=C.e*E2;
+  let xEnd=L,hit=false;
+  if(P.U2!==0){const xh=Math.sqrt(d2*v0*v0/Math.abs(ay));if(xh<L){xEnd=xh;hit=true}}
+  const yS=ay*xEnd*xEnd/(2*v0*v0),vyS=ay*xEnd/v0,tanA=vyS/v0,Y=hit?null:yS+tanA*D;
+  const xa=G.xc+P.d1,t1=2*d1/v0,tg=(G.xD-xa)/100/v0,td=xEnd/v0,tr=hit?0:D/v0;
+  return{d1,d2,E1,F1,a1,v0,ay,E2,F2,xEnd,hit,yS,vyS,tanA,Y,xa,t1,tg,td,tr,T:t1+tg+td+tr,D};
+}
+function pos(t){const p=ph;
+  if(t<p.t1)return{x:G.xc+.5*p.a1*t*t*100,y:0,vx:p.a1*t,vy:0,z:'A'};t-=p.t1;
+  if(t<p.tg)return{x:p.xa+p.v0*t*100,y:0,vx:p.v0,vy:0,z:'g'};t-=p.tg;
+  if(t<p.td)return{x:G.xD+p.v0*t*100,y:.5*p.ay*t*t*100,vx:p.v0,vy:p.ay*t,z:'D'};t-=p.td;
+  if(p.hit)return{x:G.xD+p.xEnd*100,y:p.yS*100,vx:0,vy:0,z:'end'};
+  if(t<p.tr)return{x:G.xD+G.L+p.v0*t*100,y:(p.yS+p.vyS*t)*100,vx:p.v0,vy:p.vyS,z:'r'};
+  return{x:G.xS,y:p.Y*100,vx:0,vy:0,z:'end'};
+}
+function update(){
+  for(const k of['U1','d1','U2','d2'])P[k]=+$(k).value;
+  $('oU1').textContent=P.U1.toLocaleString('fr-FR')+' V';$('od1').textContent=fr(P.d1)+' cm';
+  $('oU2').textContent=(P.U2>0?'+':'')+P.U2.toLocaleString('fr-FR')+' V';$('od2').textContent=fr(P.d2)+' cm';
+  ph=phys();const p=ph;
+  $('tA').innerHTML=[
+    ['E = U<sub>AC</sub> ⁄ d',sci(p.E1)+' V/m'],['F = eE',sci(p.F1)+' N'],
+    ['a = F ⁄ m',sci(p.a1)+' m/s²'],['v<sub>0</sub> = √(2eU<sub>AC</sub> ⁄ m)',sci(p.v0)+' m/s'],
+    ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const rows=[['E = U ⁄ d',sci(p.E2)+' V/m'],['F = eE',sci(p.F2)+' N'],['a<sub>y</sub> = F ⁄ m',sci(Math.abs(p.ay))+' m/s²']];
+  if(p.hit)rows.push(['Choc sur l\'armature en x =',fr(p.xEnd*100,2)+' cm']);
+  else rows.push(['Δt = ℓ ⁄ v<sub>0</sub>',sci(p.td*1e9)+' ns'],['Sortie : y<sub>S</sub>',fr(p.yS*100,2)+' cm'],
+    ['Angle α',fr(Math.atan(p.tanA)*180/Math.PI,1)+' °'],['Impact sur l\'écran',fr(p.Y*100,2)+' cm']);
+  $('tD').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('msg').textContent=p.hit?'L\'électron heurte l\'armature '+(P.U2>0?'supérieure':'inférieure')+' : il ne sort pas de la chambre de déviation.':
+    (Math.abs(p.Y*100)>5.8?'Le spot sort de l\'écran.':'');
+}
+function launch(){tReal=0;trail=[];run=true;paused=false;wait=0;$('pause').textContent='Pause'}
+let W=0,H=0,s=1,ox=0,oy=0;
+function resize(){const r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;W=r.width||cv.parentNode.clientWidth||360;H=r.height||cv.parentNode.clientHeight||W*.44;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  s=Math.min(W/G.WX,H/G.WY);ox=(W-G.WX*s)/2-.2*s;oy=(H-G.WY*s)/2+6.55*s}
+const X=x=>ox+x*s,Y=y=>oy-y*s;
+function arrow(x1,y1,x2,y2,col,w=3,dash){const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy);if(l<2)return;const h=Math.min(12,4+w*2.6,l*.6),ux=dx/l,uy=dy/l;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-ux*h*.8,y2-uy*h*.8);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-ux*h-uy*h*.5,y2-uy*h+ux*h*.5);ctx.lineTo(x2-ux*h+uy*h*.5,y2-uy*h-ux*h*.5);ctx.closePath();ctx.fill()}
+function vlab(t,x,y,col){ctx.font=`italic 700 ${Math.max(13,s*.55)}px "Source Sans 3",sans-serif`;ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y);
+  const w=ctx.measureText(t).width;arrow(x-w/2,y-s*.42,x+w/2+2,y-s*.42,col,1.3)}
+function txt(t,x,y,col,sz=.5,al='center',wt=600){ctx.font=`${wt} ${Math.max(12,s*sz)}px "Source Sans 3",sans-serif`;ctx.fillStyle=col;ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillText(t,x,y)}
+function plate(x1,y1,x2,y2,sign){const col=sign>0?'#ff5a4a':sign<0?'#4a8cff':'#8a96a8';
+  const g=ctx.createLinearGradient(X(x1),0,X(x2),0);g.addColorStop(0,'#c9d2de');g.addColorStop(1,'#7d8898');
+  ctx.fillStyle=g;ctx.fillRect(X(x1),Y(y2),(x2-x1)*s,(y2-y1)*s);ctx.fillStyle=col;ctx.fillRect(X(x1),Y(y2),(x2-x1)*s,Math.max(2,s*.08))}
+function zone(x1,x2,lab){ctx.strokeStyle='rgba(60,80,110,.45)';ctx.setLineDash([6,5]);ctx.lineWidth=1;const r=[X(x1),Y(5.3),(x2-x1)*s,10.6*s];ctx.strokeRect(...r);ctx.setLineDash([]);txt(lab,X((x1+x2)/2),Y(5.9),'#1d2a3a',.6,'center',700)}
+function draw(){const p=ph,show=id=>$(id).checked;ctx.clearRect(0,0,W,H);
+  // tube de verre
+  ctx.strokeStyle='rgba(40,90,160,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(X(.3),Y(6.45),30.4*s,12.8*s,s*1.4);ctx.stroke();
+  const sm=s<28;zone(.7,8.3,sm?'Accélération':'Chambre d\'accélération');zone(9.3,18.7,sm?'Déviation':'Chambre de déviation');
+  ctx.strokeStyle='rgba(40,60,90,.3)';ctx.setLineDash([3,6]);ctx.beginPath();ctx.moveTo(X(.7),Y(0));ctx.lineTo(X(G.xS),Y(0));ctx.stroke();ctx.setLineDash([]);
+  // accélération
+  const xa=p.xa,xm=(G.xc+xa)/2;
+  for(const yy of[-2.4,-1.2,1.2,2.4])arrow(X(xa-.15),Y(yy),X(G.xc+.45),Y(yy),'rgba(220,130,0,.45)',1.2);
+  plate(G.xc-.3,-3,G.xc,3,-1);plate(xa,.3,xa+.3,3,1);plate(xa,-3,xa+.3,-.3,1);
+  txt('C (−)',X(G.xc-.15),Y(3.6),'#2f6fe0',.5);txt('A (+)',X(xa+.15),Y(3.6),'#d93a2b',.5);
+  txt('d = '+fr(P.d1)+' cm',X(xm),Y(-3.6),'#1d2a3a',.45);
+  if(show('shE')){let l=p.E1/kA,over=l>VMAX;l=Math.min(l,VMAX);arrow(X(xm+l/2),Y(1.9),X(xm-l/2),Y(1.9),'#e08a00',3.5,over?[8,4]:null);vlab('E',X(xm),Y(2.6),'#e08a00')}
+  // déviation
+  const h=P.d2/2,sg=Math.sign(P.U2);
+  if(sg)for(const xx of[1.6,3.4,5.2,7])arrow(X(G.xD+xx),Y(sg>0?h-.1:-h+.1),X(G.xD+xx),Y(sg>0?-h+.4:h-.4),'rgba(220,130,0,.45)',1.2);
+  plate(G.xD,h,G.xD+G.L,h+.3,sg);plate(G.xD,-h-.3,G.xD+G.L,-h,-sg);
+  txt(sg>0?'+':sg<0?'−':'0',X(G.xD+G.L+.6),Y(h+.15),sg>0?'#d93a2b':sg<0?'#2f6fe0':'#aab',.7,'center',700);
+  txt(sg>0?'−':sg<0?'+':'0',X(G.xD+G.L+.6),Y(-h-.15),sg>0?'#2f6fe0':sg<0?'#d93a2b':'#aab',.7,'center',700);
+  txt('d = '+fr(P.d2)+' cm',X(G.xD-.25),Y(h+.75),'#1d2a3a',.45,'left');
+  if(show('shE')&&sg){let l=p.E2/kD,over=l>VMAX;l=Math.min(l,VMAX);const xx=G.xD+.8;arrow(X(xx),Y(sg*l/2),X(xx),Y(-sg*l/2),'#e08a00',3.5,over?[8,4]:null);vlab('E',X(xx-.75),Y(0),'#e08a00')}
+  // écran
+  const sgr=ctx.createLinearGradient(X(G.xS),0,X(G.xS+.5),0);sgr.addColorStop(0,'#8fe0a8');sgr.addColorStop(1,'#4caf6e');
+  ctx.fillStyle=sgr;ctx.fillRect(X(G.xS),Y(5.8),.45*s,11.6*s);txt('Écran',X(G.xS+.2),Y(6.15),'#11753a',.5);
+  for(const im of impacts){ctx.fillStyle='rgba(17,163,74,.5)';ctx.beginPath();ctx.arc(X(G.xS),Y(im),s*.16,0,7);ctx.fill()}
+  // trajectoire théorique
+  if(show('shT')){ctx.strokeStyle='rgba(17,163,74,.6)';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(G.xc),Y(0));ctx.lineTo(X(G.xD),Y(0));
+    for(let i=1;i<=40;i++){const x=p.xEnd*i/40;ctx.lineTo(X(G.xD+x*100),Y(p.ay*x*x/(2*p.v0*p.v0)*100))}
+    if(!p.hit)ctx.lineTo(X(G.xS),Y(p.Y*100));ctx.stroke();ctx.setLineDash([])}
+  // trace + électron
+  ctx.strokeStyle='#11a34a';ctx.lineWidth=2;ctx.beginPath();trail.forEach((q,i)=>i?ctx.lineTo(X(q.x),Y(q.y)):ctx.moveTo(X(q.x),Y(q.y)));ctx.stroke();
+  const q=run||tReal>0?pos(tReal):{x:G.xc,y:0,vx:0,vy:0,z:'A'};
+  const ex=X(q.x),ey=Y(Math.max(-5.8,Math.min(5.8,q.y)));
+  if(show('shF')){let l=0,dx=0,dy=0;if(q.z==='A'&&q.x<p.xa){l=p.E1/kA;dx=1}else if(q.z==='D'&&sg){l=p.E2/kD;dy=sg}
+    if(l){const over=l>VMAX;l=Math.min(l,VMAX);arrow(ex,ey,ex+dx*l*s,ey-dy*l*s,'#d0289c',3.5,over?[8,4]:null);vlab('F',ex+dx*l*s+(dx?0:s*.7),ey-dy*l*s-(dx?s*.55:0),'#d0289c')}}
+  if(show('shV')&&(q.vx||q.vy)){const k=1e7;arrow(ex,ey,ex+q.vx/k*s,ey-q.vy/k*s,'#0a84c6',2.5);vlab('v',ex+q.vx/k*s+s*.4,ey-q.vy/k*s+s*.5,'#0a84c6')}
+  const gl=ctx.createRadialGradient(ex,ey,0,ex,ey,s*.7);gl.addColorStop(0,'rgba(31,95,214,.45)');gl.addColorStop(1,'rgba(31,95,214,0)');
+  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(ex,ey,s*.7,0,7);ctx.fill();ctx.fillStyle='#1f5fd6';ctx.beginPath();ctx.arc(ex,ey,Math.max(4,s*.17),0,7);ctx.fill();
+  txt('e⁻',ex,ey+s*.6,'#1d2a3a',.42);
+  if(q.z==='end'&&!p.hit){const gs=ctx.createRadialGradient(X(G.xS),ey,0,X(G.xS),ey,s*.9);gs.addColorStop(0,'rgba(17,190,80,.9)');gs.addColorStop(1,'rgba(17,190,80,0)');ctx.fillStyle=gs;ctx.beginPath();ctx.arc(X(G.xS),ey,s*.9,0,7);ctx.fill()}
+}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(run&&!paused){tReal+=dt/+$('spd').value;const q=pos(tReal);trail.push({x:q.x,y:Math.max(-5.8,Math.min(5.8,q.y))});
+    if(tReal>=ph.T){tReal=ph.T;run=false;if(!ph.hit&&Math.abs(ph.Y*100)<=5.8){impacts.push(ph.Y*100);if(impacts.length>30)impacts.shift()}wait=0}}
+  else if(!run&&tReal>0&&$('rep').checked&&!paused){wait+=dt;if(wait>.9)launch()}
+  try{draw()}catch(e){const n=$('nojs');n.style.display='flex';n.textContent='Erreur de dessin : '+e.message}requestAnimationFrame(loop)}
+for(const k of['U1','d1','U2','d2'])$(k).addEventListener('input',()=>{update();launch()});
+$('go').onclick=launch;
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Reprendre':'Pause'};
+$('clr').onclick=()=>{impacts=[]};
+if(window.ResizeObserver){const ro=new ResizeObserver(resize);ro.observe(cv)}addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
+update();resize();launch();requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>
