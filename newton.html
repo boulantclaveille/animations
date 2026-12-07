@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deuxième loi de Newton</title>
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--F:#c2185b;--P:#6a1b9a;--R:#00838f;--v:#0a6fc6;--v1:#7fb3e6;--dv:#e65100;--sf:#b71c1c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:4px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.obj{font-weight:500;padding:0 9px}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:150px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:56px}
+.m{font-weight:700;font-size:16px;white-space:nowrap}
+.scene{position:relative;margin:0 10px 8px;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:70%}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+details{font-size:13px;color:var(--mute);max-width:900px}details summary{cursor:pointer;font-weight:600}
+.msg{color:#c62828;font-weight:700}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit;gap:4px}
+@media(min-width:900px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .scene{flex:1 1 0;min-height:260px}.scene::before{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Deuxième loi de Newton</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="raz">Revenir en A</button>
+  <label class="ck">Vitesse <select id="slow"><option value="2">× 2</option><option value="1" selected>× 1</option><option value="0.5">× 0,5</option><option value="0.25">× 0,25</option></select></label>
+  <label class="ck"><input type="checkbox" id="shF" checked> <b style="color:var(--F)">Force</b>&nbsp;<span class="vec">F</span></label>
+  <label class="ck"><input type="checkbox" id="shP" checked> <b style="color:var(--P)">Poids</b>&nbsp;<span class="vec">P</span></label>
+  <label class="ck"><input type="checkbox" id="shR" checked> <b style="color:var(--R)">Réaction</b>&nbsp;<span class="vec">R</span></label>
+  <label class="ck"><input type="checkbox" id="shV" checked> <b style="color:var(--v)">Vitesse</b>&nbsp;<span class="vec">v</span></label>
+  <label class="ck"><input type="checkbox" id="shM" checked> Positions successives</label>
+  <label class="ck"><input type="checkbox" id="shD" checked> <b style="color:var(--dv)">Construction de</b>&nbsp;<b style="color:var(--dv)">Δ<span class="vec">v</span></b></label>
+  <label class="ck"><input type="checkbox" id="shC" checked> Comparaison</label>
+</div>
+<div class="bar">
+  <label class="sl"><span>Force F</span><input type="range" id="F" min="10" max="150" step="5" value="40"><output id="oF"></output></label>
+  <label class="sl"><span>Distance D = AB</span><input type="range" id="D" min="1" max="10" step="0.5" value="4"><output id="oD"></output></label>
+  <label class="ck">Point étudié <select id="pt"></select></label>
+  <span class="m" id="om"></span>
+  <button class="obj" data-n="0">+ Pack d'eau 9 kg</button>
+  <button class="obj" data-n="1">+ Pommes de terre 5 kg</button>
+  <button class="obj" data-n="2">+ Lessive 3 kg</button>
+  <button class="obj" data-n="3">+ Farine 1 kg</button>
+  <button id="vider">Vider</button>
+  <span class="msg" id="msg"></span>
+  <details><summary>Rappels</summary>Système : le caddie et son contenu (point G). Référentiel terrestre supposé galiléen. Frottements négligés : <span class="vec">R</span> = −<span class="vec">P</span>, donc Σ<span class="vec">F</span> = <span class="vec">F</span> entre A et B, puis Σ<span class="vec">F</span> = <span class="vec">0</span> après B (mouvement rectiligne uniforme). Positions de G enregistrées toutes les τ secondes. Vitesse au point M<sub>j</sub> : v<sub>j</sub> = M<sub>j−1</sub>M<sub>j+1</sub> / (2τ). Variation de vitesse au point M<sub>i</sub> : Δ<span class="vec">v</span><sub>i</sub> = <span class="vec">v</span><sub>i+1</sub> − <span class="vec">v</span><sub>i−1</sub>, sur la durée Δt = t<sub>i+1</sub> − t<sub>i−1</sub> = 2τ. Deuxième loi de Newton (approchée) : Σ<span class="vec">F</span> ≈ m·Δ<span class="vec">v</span>/Δt. Près de A et de B, Δt chevauche deux phases du mouvement : l'égalité n'est plus vérifiée. Flèches : une même échelle pour toutes les forces, une même échelle pour v et Δv ; le cadre « Comparaison » a sa propre échelle (identique pour ses deux flèches).</details>
+</div>
+<div class="scene"><canvas id="cv" aria-label="Caddie poussé de A à B, forces, vitesse et construction du vecteur variation de vitesse"></canvas><div id="nojs" class="nojs"><b>L'animation ne peut pas démarrer ici.</b>Ce lecteur (aperçu de pièce jointe, visionneuse de fichiers…) n'exécute pas le JavaScript. Ouvrez ce lien dans Safari ou Chrome.</div></div>
+<noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<script>
+document.getElementById('nojs').style.display='none';
+var G=9.81,M0=20,MAXOBJ=12,$=function(i){return document.getElementById(i)};
+var OBJ=[{n:"Pack d'eau",m:9,c:'#4fc3f7',w:30,h:22},{n:'Pommes de terre',m:5,c:'#a1887f',w:26,h:18},{n:'Lessive',m:3,c:'#ff8a65',w:14,h:22},{n:'Farine',m:1,c:'#fff3c4',w:12,h:16}];
+var cart=[],P={},t=0,playing=false,last=0,waitEnd=0;
+var cv=$('cv'),ctx=cv.getContext('2d');
+function fr(x,d){var s=Math.abs(x)<0.5*Math.pow(10,-d)?(0).toFixed(d):x.toFixed(d);return s.replace('.',',').replace(/^-/,'−')}
+
+function mass(){var m=M0;for(var k=0;k<cart.length;k++)m+=OBJ[cart[k]].m;return m}
+function readP(){
+  P.F=+$('F').value;P.D=+$('D').value;P.m=mass();
+  P.a=P.F/P.m;P.tB=Math.sqrt(2*P.D/P.a);P.vB=P.a*P.tB;
+  P.X=P.D*2;P.tE=P.tB+(P.X-P.D)/P.vB;
+  var L=[0.05,0.1,0.2,0.25,0.5,1,2],tau=L[0];
+  for(var k=0;k<L.length;k++)if(P.tB/L[k]>=7)tau=L[k];
+  P.tau=tau;P.N=Math.floor(P.tE/tau+1e-9);
+  $('oF').textContent=P.F+' N';$('oD').textContent=fr(P.D,1)+' m';
+  $('om').textContent='m = '+P.m+' kg';
+  var s=$('pt'),old=s.value;s.innerHTML='<option value="auto">suivre le caddie</option>';
+  for(var i=1;i<=P.N-2;i++){var o=document.createElement('option');o.value=i;o.textContent='M'+i;s.appendChild(o)}
+  s.value=(old&&old!=='auto'&&+old<=P.N-2)?old:'auto';
+}
+function X(t){if(t<=0)return 0;if(t<=P.tB)return 0.5*P.a*t*t;return P.D+P.vB*(t-P.tB)}
+function V(t){if(t<=0)return 0;if(t<=P.tB)return P.a*t;return P.vB}
+function xj(j){return X(j*P.tau)}
+function vj(j){return (xj(j+1)-xj(j-1))/(2*P.tau)}
+
+var W,H,dpr=1,S,ox,y0,kv,kf,cw;
+function fit(){
+  var r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));W=r.width;H=r.height;
+  cw=Math.max(70,Math.min(150,W*0.11));
+  ox=Math.max(40,cw*0.6)+10;S=(W-ox-cw*0.6-20)/P.X;
+  y0=H*0.5;
+  kv=Math.min(W*0.15,S*P.D*0.9)/P.vB;
+  kf=H*0.16/150;var L=[1,2,5,10,20];P.kp=20;for(var k=L.length-1;k>=0;k--)if(P.m*G*kf/L[k]<=H*0.2)P.kp=L[k];
+}
+function px(x){return ox+x*S}
+
+function arrow(x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy);if(L<1)return;
+  var c=ctx;c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w||3;c.lineCap='round';if(dash)c.setLineDash(dash);
+  var hl=Math.min(13,L*0.45),ux=dx/L,uy=dy/L;
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*hl*0.8,y2-uy*hl*0.8);c.stroke();c.setLineDash([]);
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fill();c.restore();
+}
+// étiquette de vecteur : préfixe, lettre surmontée d'une flèche, indice
+function vlab(x,y,pre,L,sub,col,al){
+  var c=ctx;c.save();c.fillStyle=col;c.strokeStyle=col;c.font='bold 16px system-ui,sans-serif';c.textBaseline='alphabetic';
+  var wp=c.measureText(pre).width,wl=c.measureText(L).width;c.font='bold 12px system-ui,sans-serif';if(sub&&sub.charAt(0)==='/')c.font='bold 16px system-ui,sans-serif';var ws=sub?c.measureText(sub).width:0;
+  var tot=wp+wl+ws+(sub?1:0);if(al==='right')x-=tot;else if(al==='center')x-=tot/2;
+  c.font='bold 16px system-ui,sans-serif';c.fillText(pre,x,y);c.fillText(L,x+wp,y);
+  c.lineWidth=1.4;var ax=x+wp,ay=y-15;c.beginPath();c.moveTo(ax,ay);c.lineTo(ax+wl,ay);c.stroke();
+  c.beginPath();c.moveTo(ax+wl,ay);c.lineTo(ax+wl-4,ay-3);c.lineTo(ax+wl-4,ay+3);c.closePath();c.fill();
+  if(sub&&sub.charAt(0)==='/'){c.fillText(sub,x+wp+wl+1,y)}else if(sub){c.font='bold 12px system-ui,sans-serif';c.fillText(sub,x+wp+wl+1,y+4)}
+  c.restore();
+}
+function text(s,x,y,col,f,al){ctx.fillStyle=col||'#141a22';ctx.font=f||'14px system-ui,sans-serif';ctx.textAlign=al||'left';ctx.fillText(s,x,y);ctx.textAlign='left'}
+function line(x1,y1,x2,y2,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||1;if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+
+function drawCart(gx){
+  var c=ctx,w=cw,h=w*0.55,r=w*0.07,base=y0-2*r-4,x0=gx-w/2;
+  c.save();c.lineJoin='round';
+  // poignée (à gauche)
+  c.strokeStyle='#37474f';c.lineWidth=4;c.beginPath();c.moveTo(x0+w*0.02,base-h*0.15);c.lineTo(x0-w*0.12,base-h*1.05);c.lineTo(x0-w*0.2,base-h*1.05);c.stroke();
+  // objets dans le panier
+  var bx=x0+w*0.1,bw=w*0.82,cx=bx+3,cy=base-h*0.12,rowh=0;
+  var s=w/120;
+  for(var k=0;k<cart.length;k++){var o=OBJ[cart[k]],ow=o.w*s,oh=o.h*s;
+    if(cx+ow>bx+bw-2){cx=bx+3;cy-=rowh+1;rowh=0}
+    c.fillStyle=o.c;c.strokeStyle='#455a64';c.lineWidth=1;c.fillRect(cx,cy-oh,ow,oh);c.strokeRect(cx,cy-oh,ow,oh);
+    cx+=ow+1;rowh=Math.max(rowh,oh)}
+  // panier grillagé
+  c.strokeStyle='#37474f';c.lineWidth=2.5;
+  c.beginPath();c.moveTo(x0,base-h);c.lineTo(x0+w,base-h);c.lineTo(x0+w*0.88,base-h*0.12);c.lineTo(x0+w*0.1,base-h*0.12);c.closePath();c.stroke();
+  c.lineWidth=0.8;c.strokeStyle='rgba(55,71,79,.45)';
+  for(var k2=1;k2<8;k2++){var f=k2/8;c.beginPath();c.moveTo(x0+w*f,base-h);c.lineTo(x0+w*0.1+w*0.78*f,base-h*0.12);c.stroke()}
+  for(var k3=1;k3<4;k3++){var g=k3/4,yy=base-h+(h*0.88)*g,xl=x0+w*0.1*g,xr=x0+w-w*0.12*g;c.beginPath();c.moveTo(xl,yy);c.lineTo(xr,yy);c.stroke()}
+  // châssis et roues
+  c.strokeStyle='#37474f';c.lineWidth=3;c.beginPath();c.moveTo(x0+w*0.1,base-h*0.12);c.lineTo(x0+w*0.12,base);c.lineTo(x0+w*0.86,base);c.lineTo(x0+w*0.88,base-h*0.12);c.stroke();
+  c.fillStyle='#263238';[0.16,0.82].forEach(function(f){c.beginPath();c.arc(x0+w*f,base+r+2,r,0,2*Math.PI);c.fill()});
+  c.restore();
+  return base-h*0.55; // ordonnée de G
+}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var sh=function(id){return $(id).checked};
+  // sol, A, B
+  line(8,y0,W-8,y0,'#37474f',2);
+  ctx.save();ctx.strokeStyle='#b0bec5';ctx.lineWidth=1;for(var hx=12;hx<W-8;hx+=14){ctx.beginPath();ctx.moveTo(hx,y0+1);ctx.lineTo(hx-7,y0+8);ctx.stroke()}ctx.restore();
+  var xA=px(0),xB=px(P.D);
+  [[xA,'A'],[xB,'B']].forEach(function(q){line(q[0],y0-6,q[0],y0+44,'#141a22',2);text(q[1],q[0],y0+60,'#141a22','bold 18px system-ui,sans-serif','center')});
+  // cote D
+  var yc=y0+38;arrow(xA+ (xB-xA)/2,yc,xB,yc,'#141a22',1.5);arrow(xA+(xB-xA)/2,yc,xA,yc,'#141a22',1.5);
+  ctx.fillStyle='#fff';ctx.fillRect(xA+(xB-xA)/2-34,yc-10,68,20);
+  text('D = '+fr(P.D,1)+' m',xA+(xB-xA)/2,yc+5,'#141a22','bold 14px system-ui,sans-serif','center');
+  text('Après B : F = 0',xB+8,y0+60,'#5b6574','13px system-ui,sans-serif');
+
+  var n=Math.min(P.N,Math.floor(t/P.tau+1e-9));
+  // positions successives
+  if(sh('shM')){
+    var lastL=-99;for(var j=0;j<=n;j++){var xx=px(xj(j));ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(xx,y0+16,3.6,0,2*Math.PI);ctx.fill();
+      if(xx-lastL>24){text('M'+j,xx,y0+30,'#5b6574','11px system-ui,sans-serif','center');lastL=xx}}
+    text('Positions de G toutes les τ = '+fr(P.tau,2)+' s',12,66,'#5b6574','14px system-ui,sans-serif');
+  }
+  // caddie
+  var gx=px(X(t)),gy=drawCart(gx);
+  ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(gx,gy,4,0,2*Math.PI);ctx.fill();text('G',gx+6,gy+14,'#141a22','bold 14px system-ui,sans-serif');
+  var Pp=P.m*G,lp=Pp*kf/P.kp,push=X(t)<P.D-1e-9;
+  if(sh('shP')){arrow(gx-5,gy,gx-5,gy+lp,'#6a1b9a',3.5);vlab(gx-10,gy+lp-2,'','P',P.kp>1?'  (échelle ÷'+P.kp+')':'','#6a1b9a','right')}
+  if(sh('shR')){arrow(gx+5,gy,gx+5,gy-lp,'#00838f',3.5);vlab(gx-2,gy-lp+14,'','R',P.kp>1?'  (échelle ÷'+P.kp+')':'','#00838f','right')}
+  if(sh('shF')&&push){var lf=Math.max(6,P.F*kf);arrow(gx,gy,gx+lf,gy,'#c2185b',3.5);vlab(gx+lf+4,gy-6,'','F','','#c2185b')}
+  if(sh('shV')){var lv=V(t)*kv,yv=gy-cw*0.5;if(lv>1){arrow(gx,yv,gx+lv,yv,'#0a6fc6',3.5);vlab(gx+lv+4,yv+5,'','v','','#0a6fc6')}}
+
+  // point étudié
+  var sel=$('pt').value,i;
+  if(sel==='auto')i=Math.min(P.N-2,n-2);else i=+sel;
+  var ok=i>=1&&n>=i+2;
+  if(sh('shD')){
+    var r1=y0+H*0.2,dy=Math.max(24,Math.min(34,(H-r1-10)/5));
+    if(!ok){text(sel==='auto'?'Construction de Δv : lancer l\'animation (il faut les points Mi−2 à Mi+2).':'Point M'+i+' : attendre que le caddie atteigne M'+(i+2)+' (nécessaire pour v'+(i+1)+').',14,r1,'#5b6574','14px system-ui,sans-serif')}
+    else{
+      var va=vj(i-1),vb=vj(i+1),xa=px(xj(i-1)),xb=px(xj(i+1)),xi=px(xj(i));
+      // repères verticaux
+      line(xa,y0+20,xa,r1+dy*0,'#7fb3e6',1,[3,3]);line(xb,y0+20,xb,r1+dy,'#0a6fc6',1,[3,3]);line(xi,y0+20,xi,r1+dy*4+6,'#e65100',1,[3,3]);
+      ctx.fillStyle='#e65100';ctx.beginPath();ctx.arc(xi,y0+16,5.5,0,2*Math.PI);ctx.fill();
+      text('En M'+(i-1)+' et M'+(i+1)+' :',8,r1+5,'#5b6574','13px system-ui,sans-serif');
+      arrow(xa,r1,xa+va*kv,r1,'#7fb3e6',3.5);vlab(xa+va*kv+5,r1+6,'','v',String(i-1),'#5a8fc4');
+      arrow(xb,r1+dy,xb+vb*kv,r1+dy,'#0a6fc6',3.5);vlab(xb+vb*kv+5,r1+dy+6,'','v',String(i+1),'#0a6fc6');
+      text('Reportés en M'+i+' :',8,r1+2*dy+5,'#5b6574','13px system-ui,sans-serif');
+      arrow(xi,r1+2*dy,xi+va*kv,r1+2*dy,'#7fb3e6',3.5,[7,5]);vlab(xi+va*kv+5,r1+2*dy+6,'','v',String(i-1),'#5a8fc4');
+      arrow(xi,r1+3*dy,xi+vb*kv,r1+3*dy,'#0a6fc6',3.5,[7,5]);vlab(xi+vb*kv+5,r1+3*dy+6,'','v',String(i+1),'#0a6fc6');
+      var ta=xi+va*kv,tb=xi+vb*kv;
+      line(ta,r1+2*dy,ta,r1+4*dy+6,'#7fb3e6',1.2,[2,3]);line(tb,r1+3*dy,tb,r1+4*dy+6,'#0a6fc6',1.2,[2,3]);
+      if(Math.abs(tb-ta)>1.5){arrow(ta,r1+4*dy,tb,r1+4*dy,'#e65100',4);vlab(Math.max(ta,tb)+6,r1+4*dy+6,'Δ','v',String(i),'#e65100')}
+      else text('Δv'+i+' = 0 (vecteur nul)',ta+8,r1+4*dy+5,'#e65100','bold 14px system-ui,sans-serif');
+      // Δv aussi au point Mi sur la piste
+      if(Math.abs(tb-ta)>1.5)arrow(xi,y0+16,xi+(vb-va)*kv,y0+16,'#e65100',3);
+    }
+  }
+  // cadre de comparaison
+  if(sh('shC')&&ok){
+    var va2=vj(i-1),vb2=vj(i+1),dv=vb2-va2,Dt=2*P.tau,mdv=P.m*dv/Dt;
+    var ti=i*P.tau,sf=X(ti)<P.D-1e-9?P.F:0;
+    var bw=Math.min(380,W*0.42),bx=W-bw-10,by=10,lh=21,bh=lh*7+52;
+    ctx.save();ctx.fillStyle='rgba(255,255,255,.94)';ctx.strokeStyle='#cfd6e0';ctx.lineWidth=1;ctx.fillRect(bx,by,bw,bh);ctx.strokeRect(bx,by,bw,bh);ctx.restore();
+    var f='15px system-ui,sans-serif',fb='bold 15px system-ui,sans-serif',x=bx+10,y=by+20;
+    text('Au point M'+i+'  (t = '+fr(ti,2)+' s)',x,y,'#141a22',fb);y+=lh;
+    text('v'+(i-1)+' = '+fr(va2,2)+' m/s     v'+(i+1)+' = '+fr(vb2,2)+' m/s',x,y,'#0a6fc6',f);y+=lh;
+    text('Δv = v'+(i+1)+' − v'+(i-1)+' = '+fr(dv,2)+' m/s',x,y,'#e65100',fb);y+=lh;
+    text('Δt = t'+(i+1)+' − t'+(i-1)+' = 2τ = '+fr(Dt,2)+' s',x,y,'#141a22',fb);y+=lh;
+    text('m·Δv / Δt = '+P.m+' × '+fr(dv,2)+' / '+fr(Dt,2)+' = '+fr(mdv,1)+' N',x,y,'#e65100',f);y+=lh;
+    text('ΣF = F + P + R = '+(sf?'F = ':'')+fr(sf,1)+' N'+(sf?'':' (après B)'),x,y,'#b71c1c',f);y+=lh+4;
+    var kc=(bw-120)/Math.max(P.F,Math.abs(mdv),1);
+    vlab(x,y+6,'Σ','F','','#b71c1c');if(sf>0)arrow(x+95,y,x+95+sf*kc,y,'#b71c1c',4);else text('vecteur nul',x+95,y+5,'#b71c1c',f);
+    y+=26;
+    vlab(x,y+6,'m·Δ','v','/Δt','#e65100');if(Math.abs(mdv*kc)>1.5)arrow(x+95,y,x+95+mdv*kc,y,'#e65100',4);else text('vecteur nul',x+95,y+5,'#e65100',f);
+  }
+  // légende masse / échelle
+  text('m = '+P.m+' kg   P = R = '+fr(P.m*G,0)+' N   F = '+P.F+' N',12,22,'#141a22','bold 15px system-ui,sans-serif');
+  text('t = '+fr(t,2)+' s   v = '+fr(V(t),2)+' m/s',12,44,'#141a22','15px system-ui,sans-serif');
+}
+function safeDraw(){try{draw()}catch(e){}}
+function loop(ts){
+  if(!playing)return;
+  var dt=last?(ts-last)/1000:0;last=ts;
+  if(waitEnd){if(ts>waitEnd){waitEnd=0;t=0}}
+  else{t+=dt*(+$('slow').value);if(t>=P.tE){t=P.tE;playing=false}}
+  safeDraw();if(playing)requestAnimationFrame(loop);
+}
+function play(){if(t>=P.tE)t=0;playing=true;last=0;requestAnimationFrame(loop)}
+function reset(){playing=false;t=0;readP();fit();safeDraw()}
+$('go').onclick=play;
+$('pause').onclick=function(){playing=false};
+$('raz').onclick=reset;
+['F','D'].forEach(function(id){$(id).oninput=reset});
+$('pt').onchange=safeDraw;
+['shF','shP','shR','shV','shM','shD','shC'].forEach(function(id){$(id).onchange=safeDraw});
+var bs=document.querySelectorAll('button.obj');
+for(var k=0;k<bs.length;k++)bs[k].onclick=function(){
+  if(cart.length>=MAXOBJ){$('msg').textContent='Caddie plein !';return}
+  $('msg').textContent='';cart.push(+this.getAttribute('data-n'));reset()};
+$('vider').onclick=function(){cart=[];$('msg').textContent='';reset()};
+window.addEventListener('resize',function(){fit();safeDraw()});
+readP();fit();safeDraw();
+</script>
+</body>
+</html>
