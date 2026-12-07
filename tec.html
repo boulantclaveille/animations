@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Théorème de l'énergie cinétique : le skieur</title>
+<style>
+  html,body{margin:0;padding:0;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;height:100%;overflow:hidden}
+  #wrap{display:flex;flex-direction:column;height:100vh}
+  h1{font-size:17px;margin:6px 10px 2px}
+  #zone{flex:1;min-height:0;position:relative;overflow:hidden}
+  canvas{display:block;position:absolute;left:0;top:0}
+  #panel{padding:4px 10px 8px;border-top:1px solid #ccc;font-size:14px}
+  .row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:3px 0}
+  label{white-space:nowrap}
+  input[type=range]{width:120px;vertical-align:middle}
+  .val{display:inline-block;min-width:50px;font-weight:bold}
+  button{font-size:14px;padding:3px 10px}
+  #res span{margin-right:18px}
+  details{font-size:13px;margin-top:2px}
+  .mag{color:#c0007a}.blu{color:#0040c0}.grn{color:#007a2e}.red{color:#c00000}
+  #nojs{color:#c00;font-weight:bold;padding:10px}
+</style>
+</head>
+<body>
+<noscript><div id="nojs">Ouvrez ce lien dans Safari ou Chrome (le JavaScript est nécessaire).</div></noscript>
+<div id="wrap">
+  <h1>Théorème de l'énergie cinétique : E<sub>c</sub>(B) − E<sub>c</sub>(A) = Σ W<sub>AB</sub>(F)</h1>
+  <div id="zone"><canvas id="cv"></canvas></div>
+  <div id="panel">
+    <div class="row">
+      <label>Masse m : <input type="range" id="m" min="40" max="100" step="5" value="70"> <span class="val" id="vM"></span></label>
+      <label>Pente α : <input type="range" id="al" min="5" max="40" step="1" value="25"> <span class="val" id="vA"></span></label>
+      <label>Longueur AB : <input type="range" id="L" min="10" max="60" step="5" value="40"> <span class="val" id="vL"></span></label>
+      <label>Frottement f : <input type="range" id="f" min="0" max="400" step="10" value="120"> <span class="val" id="vF"></span></label>
+      <label>Vitesse en A : <input type="range" id="v0" min="0" max="10" step="1" value="0"> <span class="val" id="vV"></span></label>
+    </div>
+    <div class="row">
+      <button id="go">Lancer</button><button id="pa">Pause</button><button id="re">Répéter</button>
+      <label>Ralenti : <select id="sp"><option value="1">×1</option><option value="0.5">×0,5</option><option value="0.25">×0,25</option></select></label>
+      <label><input type="checkbox" id="cF" checked> forces <span class="mag">P, R<sub>N</sub>, f</span></label>
+      <label><input type="checkbox" id="cS"> vitesse <span class="blu">v</span></label>
+      <label><input type="checkbox" id="cV"> masquer les valeurs</label>
+    </div>
+    <div class="row" id="res"></div>
+    <details><summary>Rappel de cours</summary>
+      Système : {skieur + équipement}, modélisé par un point, dans le référentiel terrestre supposé galiléen. Forces : poids P, réaction normale R<sub>N</sub> de la neige, frottement f (constant, opposé au mouvement).<br>
+      W<sub>AB</sub>(P) = m·g·(z<sub>A</sub> − z<sub>B</sub>) = m·g·AB·sin α (moteur) ; W<sub>AB</sub>(R<sub>N</sub>) = 0 (perpendiculaire au déplacement) ; W<sub>AB</sub>(f) = −f·AB (résistant).<br>
+      Théorème : ½·m·v<sub>B</sub>² − ½·m·v<sub>A</sub>² = W(P) + W(R<sub>N</sub>) + W(f). Les barres montrent, à chaque instant, la somme des travaux (gris) et la variation d'énergie cinétique (bleu) : elles restent égales.
+      g = 9,81 N/kg. Flèches des forces : longueur proportionnelle à la valeur (échelle indiquée à l'écran).
+    </details>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),zone=document.getElementById('zone');
+var $=function(i){return document.getElementById(i);};var g=9.81;
+var x=0,v=0,run=false,last=null,stopped=false;
+function P(){return {m:parseFloat($('m').value),al:parseFloat($('al').value)*Math.PI/180,L:parseFloat($('L').value),f:parseFloat($('f').value),v0:parseFloat($('v0').value)};}
+function reset(){var p=P();x=0;v=p.v0;stopped=false;}
+function size(){var w=zone.clientWidth,h=zone.clientHeight,r=window.devicePixelRatio||1;
+  cv.width=w*r;cv.height=h*r;cv.style.width=w+'px';cv.style.height=h+'px';ctx.setTransform(r,0,0,r,0,0);draw();}
+function arrow(x1,y1,x2,y2,col,lw){ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  var a=Math.atan2(y2-y1,x2-x1),L=Math.sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1));if(L>4){var k=Math.min(13,L*0.4);ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-k*Math.cos(a-0.4),y2-k*Math.sin(a-0.4));ctx.lineTo(x2-k*Math.cos(a+0.4),y2-k*Math.sin(a+0.4));ctx.closePath();ctx.fill();}ctx.restore();}
+function lab(t,x,y,col){ctx.fillStyle=col;ctx.font='bold 16px Arial';ctx.fillText(t,x,y);}
+function f(v,n){var p=Math.pow(10,n===undefined?1:n);var r=Math.round(v*p)/p;if(Math.abs(r)<1e-9)r=0;return r.toString().replace('.',',');}
+function draw(){try{
+  var w=zone.clientWidth,h=zone.clientHeight;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);var p=P();
+  $('vM').textContent=p.m+' kg';$('vA').textContent=$('al').value+'°';$('vL').textContent=p.L+' m';$('vF').textContent=p.f+' N';$('vV').textContent=p.v0+' m/s';
+  var ca=Math.cos(p.al),sa=Math.sin(p.al);
+  // piste
+  var W1=w*0.60,x0=w*0.04,yTop=h*0.10,sc=Math.min((W1-30)/(p.L*ca),(h*0.80)/(p.L*sa+0.001),(W1-30)/(60*Math.cos(5*Math.PI/180)));
+  var Ax=x0+10,Ay=yTop+ (h*0.80-p.L*sa*sc)*0.5,Bx=Ax+p.L*ca*sc,By=Ay+p.L*sa*sc;
+  ctx.fillStyle='#eef3fa';ctx.beginPath();ctx.moveTo(Ax,Ay);ctx.lineTo(Bx,By);ctx.lineTo(Ax,By);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(Ax,Ay);ctx.lineTo(Bx+40,By+40*Math.tan(0));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(Ax-10,By);ctx.lineTo(Bx+50,By);ctx.stroke();
+  ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(Bx,By,40,Math.PI,Math.PI+p.al,false);ctx.stroke();ctx.fillStyle='#333';ctx.font='15px Arial';ctx.fillText('α',Bx-58,By-6);
+  ctx.font='bold 17px Arial';ctx.fillText('A',Ax-4,Ay-10);ctx.fillText('B',Bx+4,By-10);
+  // skieur
+  var ux=ca,uy=sa,nx=sa,ny=-ca;var sx=Ax+x*ca*sc,sy=Ay+x*sa*sc;
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(p.al);ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();
+  ctx.fillStyle='#0040c0';ctx.fillRect(-7,-34,14,30);ctx.beginPath();ctx.arc(0,-42,7,0,7);ctx.fill();ctx.restore();
+  var gx=sx+nx*20,gy=sy+ny*20;ctx.fillStyle='#000';ctx.beginPath();ctx.arc(gx,gy,3,0,7);ctx.fill();
+  var k=Math.min(h*0.30,w*0.18)/(100*g); // px par N
+  if($('cF').checked){var Pw=p.m*g,Rn=Pw*ca;
+    arrow(gx,gy,gx,gy+Pw*k,'#c0007a',3.5);lab('P',gx+6,gy+Pw*k,'#c0007a');
+    arrow(gx,gy,gx+nx*Rn*k,gy+ny*Rn*k,'#c0007a',3.5);lab('RN',gx+nx*Rn*k+4,gy+ny*Rn*k,'#c0007a');
+    if(p.f>0&&(v>0||!stopped)){arrow(gx,gy,gx-ux*p.f*k,gy-uy*p.f*k,'#c0007a',3.5);lab('f',gx-ux*p.f*k-14,gy-uy*p.f*k-6,'#c0007a');}
+    ctx.fillStyle='#555';ctx.font='13px Arial';ctx.fillText('Échelle des forces : 100 N ↔ '+f(100*k,0)+' px',10,h-10);}
+  if($('cS').checked&&v>0.01){var kv=6;arrow(gx,gy,gx+ux*v*kv,gy+uy*v*kv,'#0040c0',3);lab('v',gx+ux*v*kv+4,gy+uy*v*kv+16,'#0040c0');}
+  // energies
+  var WP=p.m*g*x*sa,Wf=-p.f*x,S=WP+Wf,dEc=0.5*p.m*(v*v-p.v0*p.v0);
+  var gx0=w*0.66,gw=w*0.32,gy0=h*0.10,gh=h*0.76,zc=gy0+gh*0.62,Em=100*g*60*Math.sin(40*Math.PI/180);
+  var unit=(gh*0.58)/Math.max(Em*0.5,Math.abs(p.m*g*p.L*sa)+1,p.f*p.L+1);
+  ctx.strokeStyle='#999';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(gx0,zc);ctx.lineTo(gx0+gw,zc);ctx.stroke();
+  ctx.fillStyle='#333';ctx.font='bold 14px Arial';ctx.fillText('Travaux et énergie cinétique depuis A',gx0-6,gy0-6);
+  var bars=[['W(P)',WP,'#c0007a'],['W(RN)',0,'#c0007a'],['W(f)',Wf,'#c0007a'],['ΣW',S,'#666'],['ΔEc',dEc,'#0040c0']];
+  for(var i=0;i<bars.length;i++){var bw=gw/7,bx=gx0+gw*(0.04+0.19*i),hh=bars[i][1]*unit;
+    ctx.fillStyle=bars[i][2];if(hh>=0)ctx.fillRect(bx,zc-hh,bw,hh);else ctx.fillRect(bx,zc,bw,-hh);
+    ctx.font='bold 13px Arial';ctx.fillText(bars[i][0],bx-2,zc+(hh>=0?18:-8));
+    if(!$('cV').checked){ctx.font='12px Arial';ctx.fillText(f(bars[i][1]/1000,2)+' kJ',bx-6,hh>=0?zc-hh-5:zc-hh+15);}}
+  var a=g*sa-p.f/p.m,vb2=p.v0*p.v0+2*a*p.L;
+  var t;if($('cV').checked)t='<span>Calculez W(P), W(f) puis v<sub>B</sub> avec le théorème, et décochez « masquer » pour vérifier.</span>';
+  else{t='<span>Au point B : W(P) = <b>'+f(p.m*g*p.L*sa,0)+' J</b></span><span>W(f) = <b>'+f(-p.f*p.L,0)+' J</b></span><span>W(R<sub>N</sub>) = 0</span>'+
+    (vb2>0?'<span class="blu">v<sub>B</sub> = √(v<sub>A</sub>² + 2·ΣW/m) = <b>'+f(Math.sqrt(vb2))+' m/s</b></span>':'<span class="red">Le skieur s\'arrête avant B : ΣW ne peut pas compenser ½·m·v<sub>A</sub>².</span>')+
+    '<span>vitesse actuelle : '+f(v)+' m/s</span>';}
+  $('res').innerHTML=t;
+}catch(e){}}
+function step(ts){if(!run){last=null;return;}if(last===null)last=ts;var dt=Math.min(0.05,(ts-last)/1000)*parseFloat($('sp').value);last=ts;
+  var p=P(),a=g*Math.sin(p.al)-p.f/p.m;
+  var nv=v+a*dt;if(a<0&&nv<=0){var dtt=v/(-a);x+=v*dtt/2;v=0;stopped=true;run=false;}else{x+=(v+nv)/2*dt;v=nv;}
+  if(x>=p.L){var over=x-p.L;x=p.L;v=Math.sqrt(Math.max(0,p.v0*p.v0+2*a*p.L));run=false;}
+  draw();if(run)requestAnimationFrame(step);}
+$('go').onclick=function(){var p=P();if(x>=p.L||stopped)reset();if(!run){if(v<=0&&g*Math.sin(p.al)-p.f/p.m<=0){draw();$('res').innerHTML='<span class="red">Avec ces réglages, le frottement f est trop grand : le skieur partant sans vitesse ne démarre pas.</span>';return;}run=true;requestAnimationFrame(step);}};
+$('pa').onclick=function(){run=false;};
+$('re').onclick=function(){run=false;reset();$('go').onclick();};
+['m','al','L','f','v0'].forEach(function(i){$(i).addEventListener('input',function(){run=false;reset();draw();});});
+['sp','cF','cS','cV'].forEach(function(i){$(i).addEventListener('change',draw);});
+window.addEventListener('resize',size);reset();size();
+})();
+</script>
+</body>
+</html>
