@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vecteur variation de vitesse – mouvement circulaire uniforme</title>
+<meta name="claude:search" content="Animation interactive de physique sur fond blanc : un mobile en mouvement circulaire uniforme sur un demi-cercle, positions numérotées. On choisit un point et on affiche par cases à cocher les vecteurs vitesse voisins, leur opposé, la construction de la somme et le vecteur variation de vitesse, dirigé vers le centre.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--v:#0a5fc6;--mv:#6a1b9a;--dv:#c62828;--traj:#2e7d32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:4px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;font-weight:700;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+.vals{font-variant-numeric:tabular-nums}
+.vals b{font-weight:700}
+details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+.msg{color:#c62828;font-weight:700}
+.scene{position:relative;margin:0 10px 6px;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:62%}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.nojs{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit}
+@media(min-width:800px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .scene{flex:1 1 0;min-height:240px}.scene::before{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Vecteur variation de vitesse <span class="vec">Δv</span> – mouvement circulaire uniforme</strong>
+  <label class="ck">Point étudié&nbsp;<b>i =</b> <select id="pt"></select></label>
+  <button class="go" id="go">Tracer les positions</button>
+  <button id="pause">Pause</button>
+  <label class="ck"><input type="checkbox" id="shC"> Cordes utilisées</label>
+</div>
+<div class="bar" id="cks">
+  <label class="ck"><input type="checkbox" id="shA"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lA">3</sub></b></label>
+  <label class="ck"><input type="checkbox" id="shB"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lB">5</sub></b></label>
+  <label class="ck"><input type="checkbox" id="shM"> <b style="color:var(--mv)">−<span class="vec">v</span><sub id="lM">3</sub></b></label>
+  <label class="ck"><input type="checkbox" id="shS"> Somme <b style="color:var(--v)"><span class="vec">v</span><sub id="lS1">5</sub></b> + (<b style="color:var(--mv)">−<span class="vec">v</span><sub id="lS2">3</sub></b>) au point <span id="lS3">4</span></label>
+  <label class="ck"><input type="checkbox" id="shD"> <b style="color:var(--dv)"><span class="vec">Δv</span><sub id="lD">4</sub></b></label>
+  <span class="vals" id="vals"></span>
+</div>
+<div class="scene" id="scene">
+  <canvas id="cv"></canvas>
+  <div class="nojs" id="nojs"><p class="msg">L'animation ne peut pas démarrer ici (aperçu sans JavaScript).</p><p>Ouvrez ce lien dans Safari ou Chrome.</p></div>
+</div>
+<noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<details>
+  <summary>Rappel de cours</summary>
+  Positions enregistrées à intervalles de temps égaux τ = 0,10 s ; rayon R = 0,50 m.
+  Vitesse au point k : <span class="vec">v</span><sub>k</sub> a la direction et le sens de M<sub>k−1</sub>M<sub>k+1</sub> et pour norme v<sub>k</sub> = M<sub>k−1</sub>M<sub>k+1</sub> / (2τ).
+  Variation de vitesse au point i : <span class="vec">Δv</span><sub>i</sub> = <span class="vec">v</span><sub>i+1</sub> − <span class="vec">v</span><sub>i−1</sub> = <span class="vec">v</span><sub>i+1</sub> + (−<span class="vec">v</span><sub>i−1</sub>), pendant Δt = t<sub>i+1</sub> − t<sub>i−1</sub> = 2τ.
+  Mouvement circulaire uniforme : la norme de la vitesse est constante mais sa direction change, donc <span class="vec">Δv</span> n'est pas nul ; il est dirigé vers le centre O du cercle.
+  Échelle des vitesses indiquée en bas à gauche de la figure.
+</details>
+<script>
+(function(){
+var nojs=document.getElementById('nojs'); if(nojs) nojs.style.display='none';
+var C={v:'#0a5fc6',mv:'#6a1b9a',dv:'#c62828',traj:'#2e7d32',ink:'#141a22',mute:'#8a94a3'};
+var N=9, R_M=0.50, TAU=0.10;            // 9 positions M0..M8 sur un demi-cercle
+var dth=Math.PI/(N-1);
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d'), scene=document.getElementById('scene');
+var sel=document.getElementById('pt');
+for(var k=2;k<=N-3;k++){var o=document.createElement('option');o.value=k;o.text=k;sel.appendChild(o);}
+sel.value=4;
+var ids=['shA','shB','shM','shS','shD','shC'], sh={};
+function el(id){return document.getElementById(id);}
+var shown=N, timer=null, paused=false;
+var W=0,H=0,dpr=1,Rpx=0,Ox=0,Oy=0,sV=0;
+
+function pos(k){var a=Math.PI-k*dth;return {x:Ox+Rpx*Math.cos(a),y:Oy-Rpx*Math.sin(a),a:a};}
+// vecteur vitesse réel (m/s) au point k : M(k-1)M(k+1)/(2τ)  (y vers le haut)
+function vel(k){var a1=Math.PI-(k-1)*dth,a2=Math.PI-(k+1)*dth;
+  return {x:R_M*(Math.cos(a2)-Math.cos(a1))/(2*TAU), y:R_M*(Math.sin(a2)-Math.sin(a1))/(2*TAU)};}
+function nrm(u){return Math.sqrt(u.x*u.x+u.y*u.y);}
+function fr(x,d){return x.toFixed(d).replace('.',',');}
+
+function resize(){
+  var r=scene.getBoundingClientRect(); dpr=window.devicePixelRatio||1;
+  W=r.width; H=r.height; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  var mx=60, mt=34, mb=40;
+  Rpx=Math.min((W-2*mx)/2, (H-mt-mb)/1.13);
+  Ox=W/2; Oy=H-mb;
+  var v=nrm(vel(4)); sV=0.42*Rpx/v;   // px par m/s : une flèche de vitesse ≈ 0,42 R
+  draw();
+}
+
+function arrow(x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy); if(L<1) return;
+  var ux=dx/L,uy=dy/L,h=Math.min(16,0.35*L+6);
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w; ctx.lineCap='round';
+  if(dash&&ctx.setLineDash) ctx.setLineDash([8,6]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-ux*h*0.8,y2-uy*h*0.8); ctx.stroke();
+  if(ctx.setLineDash) ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-ux*h-uy*h*0.45,y2-uy*h+ux*h*0.45);
+  ctx.lineTo(x2-ux*h+uy*h*0.45,y2-uy*h-ux*h*0.45); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+// nom de vecteur avec flèche : pre ('', '−'), body ('v','Δv'), sub
+function vname(x,y,pre,body,sub,col,fs){
+  fs=fs||20; ctx.save(); ctx.fillStyle=col; ctx.strokeStyle=col; ctx.textBaseline='middle';
+  ctx.font='bold '+fs+'px system-ui,-apple-system,sans-serif';
+  var wp=ctx.measureText(pre).width, wb=ctx.measureText(body).width;
+  ctx.font='bold '+Math.round(fs*0.68)+'px system-ui,-apple-system,sans-serif';
+  var ws=ctx.measureText(sub).width, tot=wp+wb+ws+2, x0=x-tot/2;
+  // halo blanc pour lisibilité
+  ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.fillRect(x0-3,y-fs*0.95,tot+6,fs*1.6); ctx.fillStyle=col;
+  ctx.font='bold '+fs+'px system-ui,-apple-system,sans-serif';
+  ctx.fillText(pre,x0,y); ctx.fillText(body,x0+wp,y);
+  var ay=y-fs*0.62, ax1=x0+wp+1, ax2=x0+wp+wb-1;
+  ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(ax1,ay); ctx.lineTo(ax2,ay); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ax2,ay); ctx.lineTo(ax2-5,ay-3); ctx.lineTo(ax2-5,ay+3); ctx.closePath(); ctx.fill();
+  ctx.font='bold '+Math.round(fs*0.68)+'px system-ui,-apple-system,sans-serif';
+  ctx.fillText(sub,x0+wp+wb+1,y+fs*0.3);
+  ctx.restore();
+}
+// étiquette décalée perpendiculairement au milieu du vecteur, du côté opposé au point (cx,cy)
+function lab(x1,y1,x2,y2,cx,cy,pre,body,sub,col,off){
+  var mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/L,ny=dx/L;
+  if((mx-cx)*nx+(my-cy)*ny<0){nx=-nx;ny=-ny;}
+  off=off||22; vname(mx+nx*off,my+ny*off,pre,body,sub,col);
+}
+
+function draw(){ try{
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  var i=parseInt(sel.value,10), a=i-1, b=i+1;
+  // trajectoire
+  ctx.save(); ctx.strokeStyle=C.traj; ctx.globalAlpha=0.35; ctx.lineWidth=2; if(ctx.setLineDash) ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.arc(Ox,Oy,Rpx,Math.PI,2*Math.PI); ctx.stroke(); ctx.restore();
+  // centre O
+  ctx.save(); ctx.strokeStyle=C.ink; ctx.lineWidth=2; ctx.beginPath();
+  ctx.moveTo(Ox-6,Oy-6);ctx.lineTo(Ox+6,Oy+6);ctx.moveTo(Ox+6,Oy-6);ctx.lineTo(Ox-6,Oy+6);ctx.stroke();
+  ctx.fillStyle=C.ink; ctx.font='bold 18px system-ui,sans-serif'; ctx.textAlign='center'; ctx.fillText('O',Ox,Oy+24); ctx.restore();
+  // cordes
+  if(sh.shC && shown>=N){
+    ctx.save(); ctx.strokeStyle=C.mute; ctx.lineWidth=1.5; if(ctx.setLineDash) ctx.setLineDash([4,4]);
+    [[a-1,a+1],[b-1,b+1]].forEach(function(p){var P=pos(p[0]),Q=pos(p[1]);ctx.beginPath();ctx.moveTo(P.x,P.y);ctx.lineTo(Q.x,Q.y);ctx.stroke();});
+    ctx.restore();
+  }
+  // positions numérotées
+  for(var k=0;k<shown && k<N;k++){
+    var P=pos(k), hi=(k===i);
+    ctx.save(); ctx.fillStyle=hi?C.dv:C.traj; ctx.beginPath(); ctx.arc(P.x,P.y,hi?7:5.5,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle=hi?C.dv:C.ink; ctx.font='bold '+(hi?22:19)+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(k),Ox+(Rpx+26)*Math.cos(P.a),Oy-(Rpx+26)*Math.sin(P.a)); ctx.restore();
+  }
+  if(shown<N) return;
+  var Pa=pos(a),Pb=pos(b),Pi=pos(i),va=vel(a),vb=vel(b);
+  var Va={x:va.x*sV,y:-va.y*sV}, Vb={x:vb.x*sV,y:-vb.y*sV};
+  if(sh.shA){arrow(Pa.x,Pa.y,Pa.x+Va.x,Pa.y+Va.y,C.v,3.5); lab(Pa.x,Pa.y,Pa.x+Va.x,Pa.y+Va.y,Ox,Oy,'','v',String(a),C.v);}
+  if(sh.shB){arrow(Pb.x,Pb.y,Pb.x+Vb.x,Pb.y+Vb.y,C.v,3.5); lab(Pb.x,Pb.y,Pb.x+Vb.x,Pb.y+Vb.y,Ox,Oy,'','v',String(b),C.v);}
+  if(sh.shM){arrow(Pa.x,Pa.y,Pa.x-Va.x,Pa.y-Va.y,C.mv,3.5); lab(Pa.x,Pa.y,Pa.x-Va.x,Pa.y-Va.y,Ox,Oy,'−','v',String(a),C.mv);}
+  var Bx=Pi.x+Vb.x, By=Pi.y+Vb.y, Cx=Bx-Va.x, Cy=By-Va.y;
+  if(sh.shS){
+    arrow(Pi.x,Pi.y,Bx,By,C.v,3,true); lab(Pi.x,Pi.y,Bx,By,Cx,Cy,'','v',String(b),C.v);
+    arrow(Bx,By,Cx,Cy,C.mv,3,true); lab(Bx,By,Cx,Cy,Pi.x,Pi.y,'−','v',String(a),C.mv);
+  }
+  if(sh.shD){arrow(Pi.x,Pi.y,Cx,Cy,C.dv,4.5); lab(Pi.x,Pi.y,Cx,Cy,Bx,By,'','Δv',String(i),C.dv,26);}
+  // échelle
+  var sx=14, sy=20, L=1*sV;
+  ctx.save(); ctx.strokeStyle=C.v; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+L,sy);
+  ctx.moveTo(sx,sy-6); ctx.lineTo(sx,sy+6); ctx.moveTo(sx+L,sy-6); ctx.lineTo(sx+L,sy+6); ctx.stroke();
+  ctx.fillStyle=C.ink; ctx.font='15px system-ui,sans-serif'; ctx.fillText('1 m/s',sx+L+8,sy+5); ctx.restore();
+ }catch(e){} }
+
+function labels(){
+  var i=parseInt(sel.value,10);
+  el('lA').textContent=i-1; el('lB').textContent=i+1; el('lM').textContent=i-1;
+  el('lS1').textContent=i+1; el('lS2').textContent=i-1; el('lS3').textContent=i; el('lD').textContent=i;
+  var va=vel(i-1), vb=vel(i+1), dv={x:vb.x-va.x,y:vb.y-va.y};
+  el('vals').innerHTML='τ = 0,10 s &nbsp; v<sub>'+(i-1)+'</sub> = M<sub>'+(i-2)+'</sub>M<sub>'+i+'</sub>/(2τ) = <b>'+fr(nrm(va),2)+' m/s</b> &nbsp; v<sub>'+(i+1)+'</sub> = <b>'+fr(nrm(vb),2)+' m/s</b>'+
+    (sh.shD?' &nbsp; Δv<sub>'+i+'</sub> = <b style="color:#c62828">'+fr(nrm(dv),2)+' m/s</b>':'');
+}
+function sync(){ids.forEach(function(id){sh[id]=el(id).checked;}); labels(); draw();}
+ids.forEach(function(id){el(id).addEventListener('change',sync);});
+sel.addEventListener('change',sync);
+function step(){ if(paused) return; shown++; draw(); if(shown>=N){clearInterval(timer);timer=null;} }
+el('go').addEventListener('click',function(){ if(timer) clearInterval(timer); paused=false; el('pause').textContent='Pause'; shown=0; draw(); timer=setInterval(step,450); });
+el('pause').addEventListener('click',function(){ if(!timer) return; paused=!paused; this.textContent=paused?'Reprendre':'Pause'; });
+window.addEventListener('resize',resize);
+sync(); resize();
+})();
+</script>
+</body>
+</html>
