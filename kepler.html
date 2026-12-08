@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deuxième loi de Kepler : loi des aires</title>
+<meta name="claude:search" content="Animation interactive de physique-chimie (terminale) illustrant la deuxième loi de Kepler : une comète parcourt une orbite elliptique autour du Soleil, avec aires balayées égales pendant des durées égales. Excentricité réglable, repère de Frenet, force gravitationnelle, vitesse et projections affichables par cases à cocher. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--v:#0a6fc6;--f:#c2187a;--tr:#1f9d4c;--fr:#3c3c3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:5px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:32px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:150px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:44px}
+.scene{position:relative;margin:0 10px 8px;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:62%}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+details{font-size:13px;color:var(--mute);max-width:100%}details summary{cursor:pointer;font-weight:600}
+#info{font-weight:600;font-variant-numeric:tabular-nums}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit;gap:4px}
+@media(min-width:700px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .scene{flex:1 1 0;min-height:220px}.scene::before{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Deuxième loi de Kepler : loi des aires</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <label class="ck">Ralenti <select id="slow"><option value="2">× 2</option><option value="1" selected>× 1</option><option value="0.5">× 0,5</option><option value="0.25">× 0,25</option></select></label>
+  <label class="sl"><span>Excentricité e</span><input type="range" id="e" min="0" max="0.8" step="0.01" value="0.4"><output id="oe"></output></label>
+  <label class="ck">Durée Δt <select id="dt"><option value="8">T / 8</option><option value="12" selected>T / 12</option><option value="16">T / 16</option></select></label>
+  <label class="sl"><span>Échelle des vecteurs</span><input type="range" id="sc" min="0.4" max="3" step="0.1" value="1"><output id="osc"></output></label>
+</div>
+<div class="bar">
+  <label class="ck"><input type="checkbox" id="shF" checked> <b style="color:var(--f)">Force</b>&nbsp;<span class="vec">F</span></label>
+  <label class="ck"><input type="checkbox" id="shV" checked> <b style="color:var(--v)">Vitesse</b>&nbsp;<span class="vec">v</span></label>
+  <label class="ck"><input type="checkbox" id="shN" checked> Repère de Frenet</label>
+  <label class="ck"><input type="checkbox" id="shP" checked> Projections de <span class="vec">F</span></label>
+  <label class="ck"><input type="checkbox" id="shA"> Aires balayées</label>
+  <label class="ck"><input type="checkbox" id="shG" checked> 4 positions remarquables</label>
+  <label class="ck"><input type="checkbox" id="shS" checked> Segment Soleil–comète</label>
+  <span id="info"></span>
+  <details><summary>Rappels</summary>Référentiel héliocentrique supposé galiléen. Seule force : attraction gravitationnelle du Soleil S sur la comète C, <span class="vec">F</span> = G·M<sub>S</sub>·m / SC² · <span class="vec">u</span><sub>CS</sub>, dirigée vers le Soleil. 2<sup>e</sup> loi de Kepler : le segment [SC] balaie des aires égales pendant des durées égales, donc la comète va plus vite près du Soleil (périhélie) que loin (aphélie). Repère de Frenet : <span class="vec">u</span><sub>T</sub> tangent à la trajectoire dans le sens du mouvement, <span class="vec">u</span><sub>N</sub> normal, vers l'intérieur de la courbure. F<sub>T</sub> = m·dv/dt : au périhélie et à l'aphélie F<sub>T</sub> = 0 (v extrémale) ; à mi-chemin F<sub>T</sub> s'oppose au mouvement en s'éloignant du Soleil (la comète ralentit) et le favorise en s'en rapprochant (elle accélère). Longueur des flèches proportionnelle à la norme : F ∝ 1/SC², v ∝ √(2/SC − 1/a).</details>
+</div>
+<div class="scene"><canvas id="cv" aria-label="Comète en orbite elliptique autour du Soleil"></canvas><div id="nojs" class="nojs"><b>L'animation ne peut pas démarrer ici.</b>Ce lecteur (aperçu de pièce jointe, visionneuse de fichiers…) n'exécute pas le JavaScript. Ouvrez ce lien dans Safari ou Chrome.</div></div>
+<noscript><p style="color:#c62828;font-weight:700;padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<script>
+document.getElementById('nojs').style.display='none';
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'),ctx=cv.getContext('2d');
+var T=10,t=1.2,tA=0,playing=false,last=0;   // période de l'animation (s) à × 1
+var e,a=1,b,c,W,H,S,cx,cy,dpr=1;
+var COL={v:'#0a6fc6',f:'#c2187a',tr:'#1f9d4c',fr:'#3c3c3c',ink:'#141a22',mute:'#5b6574',area:'rgba(110,120,135,0.20)',areaL:'#6b7380'};
+function fr(x,d){return x.toFixed(d).replace('.',',')}
+
+// --- mécanique : centre O de l'ellipse à l'origine, Soleil au foyer gauche S(−c, 0) ---
+// x = −a cos E, y = b sin E (y vers le haut) : E = 0 périhélie (gauche), sens horaire
+function solveE(M){var E=M+e*Math.sin(M);for(var i=0;i<8;i++){E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E))}return E}
+function stateE(E){
+  var x=-a*Math.cos(E),y=b*Math.sin(E),k=1/(1-e*Math.cos(E)); // dE/dM
+  var vx=a*Math.sin(E)*k,vy=b*Math.cos(E)*k;                    // vitesse (unité : a·n)
+  var dx=-c-x,dy=-y,r=Math.sqrt(dx*dx+dy*dy);
+  return {x:x,y:y,vx:vx,vy:vy,r:r,ux:dx/r,uy:dy/r};
+}
+function stateT(tt){var M=2*Math.PI*(((tt/T)%1+1)%1);return stateE(solveE(M))}
+
+function readP(){
+  e=+$('e').value;b=a*Math.sqrt(1-e*e);c=a*e;
+  $('oe').textContent=fr(e,2);$('osc').textContent='× '+fr(+$('sc').value,1);
+}
+function fit(){
+  var r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  W=r.width;H=r.height;cv.width=Math.max(1,Math.round(W*dpr));cv.height=Math.max(1,Math.round(H*dpr));
+  var mx=150,my=70;
+  S=Math.min((W-2*mx)/(2*a),(H-2*my)/(2*Math.max(b,0.6)));
+  cx=W/2;cy=H/2+8;
+}
+function X(x){return cx+x*S}function Y(y){return cy-y*S}
+
+function arrow(x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,L=Math.sqrt(dx*dx+dy*dy);if(L<1)return;
+  var g=ctx;g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=w||3;g.lineCap='round';if(dash)g.setLineDash(dash);
+  var hl=Math.min(13,L*0.45),ux=dx/L,uy=dy/L;
+  g.beginPath();g.moveTo(x1,y1);g.lineTo(x2-ux*hl*0.8,y2-uy*hl*0.8);g.stroke();g.setLineDash([]);
+  g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);g.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);g.closePath();g.fill();g.restore();
+}
+// étiquette vectorielle : lettre + indice + petite flèche au-dessus
+function vlab(txt,sub,x,y,col,sz){
+  var g=ctx;sz=sz||16;g.save();g.fillStyle=col;g.strokeStyle=col;g.font='700 '+sz+'px system-ui,sans-serif';g.textAlign='left';g.textBaseline='middle';
+  var w=g.measureText(txt).width;g.fillText(txt,x,y);
+  g.lineWidth=1.4;g.beginPath();g.moveTo(x,y-sz*0.72);g.lineTo(x+w+1,y-sz*0.72);g.stroke();
+  g.beginPath();g.moveTo(x+w+2,y-sz*0.72);g.lineTo(x+w-3,y-sz*0.72-3);g.lineTo(x+w-3,y-sz*0.72+3);g.closePath();g.fill();
+  if(sub){g.font='700 '+Math.round(sz*0.7)+'px system-ui,sans-serif';g.fillText(sub,x+w+2,y+sz*0.3)}
+  g.restore();
+}
+function vlc(txt,sub,x,y,col,sz){ctx.save();ctx.font='700 '+(sz||16)+'px system-ui,sans-serif';var w=ctx.measureText(txt).width+(sub?(sz||16)*0.45:0);ctx.restore();vlab(txt,sub,x-w/2,y,col,sz)}
+// étiquette au bout d'une flèche, décalée dans le prolongement
+function tip(txt,sub,x,y,dx,dy,col,sz,d){var L=Math.sqrt(dx*dx+dy*dy)||1;d=d||15;vlc(txt,sub,x+dx/L*d,y+dy/L*d+3,col,sz)}
+function text(s,x,y,col,al,sz,wt){ctx.save();ctx.fillStyle=col;ctx.font=(wt||'700')+' '+(sz||14)+'px system-ui,sans-serif';ctx.textAlign=al||'center';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+
+// longueurs des vecteurs (px) : proportionnelles, échelle réglable
+function lenF(r){return +$('sc').value*0.15*a*S*(a*a)/(r*r)}
+function lenV(p){return +$('sc').value*0.20*S*Math.sqrt(p.vx*p.vx+p.vy*p.vy)/Math.sqrt(1)} // v = n·a à r = a
+
+// dessine le repère de Frenet, la force, éventuellement vitesse et projections, au point p
+function decorate(p,opt){
+  var px=X(p.x),py=Y(p.y);
+  var v=Math.sqrt(p.vx*p.vx+p.vy*p.vy),tx=p.vx/v,ty=p.vy/v;   // u_T (repère math, y vers le haut)
+  var nx=-ty,ny=tx;if(nx*p.ux+ny*p.uy<0){nx=-nx;ny=-ny}          // u_N vers l'intérieur
+  var Tsx=tx,Tsy=-ty,Nsx=nx,Nsy=-ny;                             // en coordonnées écran
+  var LF=lenF(p.r),Fsx=p.ux*LF,Fsy=-p.uy*LF;
+  if($('shN').checked){
+    var ftA=Math.abs(Fsx*Tsx+Fsy*Tsy),fnA=Math.abs(Fsx*Nsx+Fsy*Nsy);
+    var Lt=Math.max(65,ftA+25),Ln=Math.max(65,fnA+25);
+    ctx.save();ctx.strokeStyle='#9aa2ad';ctx.lineWidth=1.2;ctx.setLineDash([2,4]);
+    ctx.beginPath();ctx.moveTo(px-Tsx*Lt,py-Tsy*Lt);ctx.lineTo(px+Tsx*Lt,py+Tsy*Lt);
+    ctx.moveTo(px-Nsx*25,py-Nsy*25);ctx.lineTo(px+Nsx*Ln,py+Nsy*Ln);ctx.stroke();ctx.restore();
+    var u=34;
+    arrow(px,py,px+Tsx*u,py+Tsy*u,COL.fr,2.2);arrow(px,py,px+Nsx*u,py+Nsy*u,COL.fr,2.2);
+    vlc('u','T',px+Tsx*u*0.55-Nsx*13,py+Tsy*u*0.55-Nsy*13+4,COL.fr,14);
+    vlc('u','N',px+Nsx*u*0.55-Tsx*14,py+Nsy*u*0.55-Tsy*14+4,COL.fr,14);
+  }
+  if($('shF').checked){
+    if(opt.proj&&$('shP').checked){
+      var ft=Fsx*Tsx+Fsy*Tsy,fn=Fsx*Nsx+Fsy*Nsy;
+      var ax=px+Tsx*ft,ay=py+Tsy*ft,bx=px+Nsx*fn,by=py+Nsy*fn;
+      ctx.save();ctx.strokeStyle=COL.f;ctx.globalAlpha=0.75;ctx.lineWidth=1.3;ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(px+Fsx,py+Fsy);ctx.lineTo(ax,ay);ctx.moveTo(px+Fsx,py+Fsy);ctx.lineTo(bx,by);ctx.stroke();ctx.restore();
+      arrow(px,py,ax,ay,COL.f,2.4,[5,4]);arrow(px,py,bx,by,COL.f,2.4,[5,4]);
+      tip('F','T',ax,ay,ax-px,ay-py,COL.f,14,16);
+      tip('F','N',bx,by,bx-px,by-py,COL.f,14,16);
+    }
+    arrow(px,py,px+Fsx,py+Fsy,COL.f,3.2);
+    tip('F','',px+Fsx,py+Fsy,Fsx,Fsy,COL.f,17,14);
+  }
+  if(opt.vel&&$('shV').checked){
+    var LV=lenV(p);arrow(px,py,px+Tsx*LV,py+Tsy*LV,COL.v,3.2);
+    tip('v','',px+Tsx*LV,py+Tsy*LV,Tsx,Tsy,COL.v,17,14);
+  }
+}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var n=+$('dt').value,dT=T/n;
+  // aires balayées : 3 secteurs de même durée Δt, qui se remplissent au passage de la comète
+  var info='';
+  if($('shA').checked){
+    var centers=[0,T/2,0.77*T],names=['A₁','A₂','A₃'],txt=[];
+    for(var k=0;k<3;k++){
+      var t0=centers[k]-dT/2,tot=0,full=(t-tA>=T);
+      var m0=Math.floor((t-t0)/T),pieces=[];
+      if(full)pieces.push([t0,t0+dT]);
+      else for(var mm=m0-1;mm<=m0;mm++){var o=t0+mm*T,lo=Math.max(o,tA),hi=Math.min(o+dT,t);if(hi>lo)pieces.push([lo,hi])}
+      for(var pc=0;pc<pieces.length;pc++){
+        var p0=pieces[pc][0],p1=pieces[pc][1],pts=[],A=0,N=Math.max(2,Math.ceil(60*(p1-p0)/dT));
+        ctx.beginPath();ctx.moveTo(X(-c),Y(0));
+        for(var i=0;i<=N;i++){var q=stateT(p0+(p1-p0)*i/N);pts.push(q);ctx.lineTo(X(q.x),Y(q.y))}
+        ctx.closePath();ctx.fillStyle=COL.area;ctx.fill();ctx.strokeStyle='#8a929e';ctx.lineWidth=1;ctx.stroke();
+        for(i=0;i<N;i++){A+=((pts[i].x+c)*pts[i+1].y-(pts[i+1].x+c)*pts[i].y)/2}
+        tot+=Math.abs(A)/(Math.PI*a*b)*100;
+      }
+      if(pieces.length){
+        var mq=stateT(t0+dT*(k==2?0.5:0.27));text(names[k],X((-c+mq.x*3)/4),Y(mq.y*3/4),COL.areaL,'center',15);
+        txt.push(names[k]+' = '+fr(tot,1)+' %');
+      }
+    }
+    info='Δt = T/'+n+(txt.length?' : '+txt.join(', ')+' de l\'aire de l\'ellipse':' : les aires apparaissent au passage de la comète');
+  }
+  $('info').textContent=info;
+  // grand axe et demi-grand axe
+  ctx.save();ctx.strokeStyle='#7d8693';ctx.lineWidth=1.2;ctx.setLineDash([10,4,2,4]);
+  ctx.beginPath();ctx.moveTo(X(-a)-30,Y(0));ctx.lineTo(X(a)+30,Y(0));ctx.stroke();ctx.restore();
+  text('grand axe',X(a)+36,Y(0),COL.mute,'left',13,'600');
+  // demi-grand axe a : cote sous l'axe, de O à l'aphélie
+  var yc=Y(0)+Math.min(b*S*0.55,60);
+  ctx.save();ctx.strokeStyle=COL.ink;ctx.lineWidth=1.2;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(0),yc+6);ctx.moveTo(X(a),Y(0));ctx.lineTo(X(a),yc+6);ctx.stroke();ctx.restore();
+  arrow(X(0.02*a)+4,yc,X(a),yc,COL.ink,1.6);arrow(X(a)-4,yc,X(0),yc,COL.ink,1.6);
+  ctx.save();ctx.fillStyle='#fff';ctx.fillRect(X(a/2)-58,yc-11,116,22);ctx.restore();
+  text('a (demi-grand axe)',X(a/2),yc,COL.ink,'center',14);
+  // centre O et second foyer
+  ctx.fillStyle=COL.ink;ctx.beginPath();ctx.arc(X(0),Y(0),3,0,7);ctx.fill();text('O',X(0)+9,Y(0)-11,COL.ink,'center',13);
+  if(e>0.02){ctx.strokeStyle=COL.mute;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(X(c)-5,Y(0)-5);ctx.lineTo(X(c)+5,Y(0)+5);ctx.moveTo(X(c)+5,Y(0)-5);ctx.lineTo(X(c)-5,Y(0)+5);ctx.stroke();text('F′',X(c)+12,Y(0)+13,COL.mute,'center',13)}
+  // trajectoire
+  ctx.save();ctx.strokeStyle=COL.tr;ctx.lineWidth=2.6;ctx.beginPath();
+  for(var j=0;j<=240;j++){var E=2*Math.PI*j/240;var xx=X(-a*Math.cos(E)),yy=Y(b*Math.sin(E));j?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}
+  ctx.closePath();ctx.stroke();ctx.restore();
+  // flèche de sens de parcours (horaire) en haut
+  var s1=stateE(Math.PI*0.32),s2=stateE(Math.PI*0.36);arrow(X(s1.x),Y(s1.y),X(s2.x),Y(s2.y),COL.tr,2.6);
+  // positions remarquables persistantes
+  if($('shG').checked){
+    var G=[{E:0,lab:'Périhélie',dx:-14,dy:-12,al:'right',p:false},{E:Math.PI,lab:'Aphélie',dx:14,dy:-24,al:'left',p:false},
+           {E:Math.PI/2,lab:'Mi-chemin (s\'éloigne)',dx:0,dy:-34,al:'center',p:true},{E:1.5*Math.PI,lab:'Mi-chemin (se rapproche)',dx:0,dy:34,al:'center',p:true}];
+    for(var g=0;g<4;g++){
+      var q=stateE(G[g].E);
+      if($('shS').checked){ctx.save();ctx.strokeStyle='#b8bec7';ctx.lineWidth=1.2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(X(-c),Y(0));ctx.lineTo(X(q.x),Y(q.y));ctx.stroke();ctx.restore()}
+      decorate(q,{proj:G[g].p,vel:false});
+      ctx.fillStyle='#fff';ctx.strokeStyle=COL.ink;ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(q.x),Y(q.y),6,0,7);ctx.fill();ctx.stroke();
+      text(G[g].lab,X(q.x)+G[g].dx-(g==0?6:0),Y(q.y)+G[g].dy,COL.mute,G[g].al,13);
+    }
+  }
+  // Soleil
+  var sr=Math.max(9,Math.min(16,S*0.05));
+  ctx.save();ctx.fillStyle='#f4b400';ctx.strokeStyle='#c77800';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(-c),Y(0),sr,0,7);ctx.fill();ctx.stroke();ctx.restore();
+  text('Soleil (S)',X(-c),Y(0)+sr+11,'#9a5b00','center',14);
+  // comète mobile
+  var p=stateT(t);
+  if($('shS').checked){ctx.save();ctx.strokeStyle=COL.ink;ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(X(-c),Y(0));ctx.lineTo(X(p.x),Y(p.y));ctx.stroke();ctx.restore()}
+  decorate(p,{proj:false,vel:true});
+  ctx.fillStyle=COL.ink;ctx.beginPath();ctx.arc(X(p.x),Y(p.y),7,0,7);ctx.fill();
+  text('C',X(p.x)-12,Y(p.y)+14,COL.ink,'center',15);
+}
+function drawAll(){try{draw()}catch(err){}}
+function loop(ts){
+  if(!playing)return;
+  var dt=last?(ts-last)/1000:0;last=ts;t+=dt*(+$('slow').value);if(t>1e6)t=0;
+  drawAll();requestAnimationFrame(loop);
+}
+function play(){playing=true;last=0;requestAnimationFrame(loop)}
+$('go').onclick=function(){if(!playing){$('pause').textContent='Pause';play()}};
+$('pause').onclick=function(){if(playing){playing=false;this.textContent='Reprendre'}else{this.textContent='Pause';play()}};
+['e','sc'].forEach(function(k){$(k).addEventListener('input',function(){if(k=='e')tA=t;readP();fit();drawAll()})});
+$('shA').addEventListener('change',function(){tA=t});$('dt').addEventListener('change',function(){tA=t});
+['shF','shV','shN','shP','shA','shG','shS','dt','slow'].forEach(function(k){$(k).addEventListener('change',drawAll)});
+window.addEventListener('resize',function(){fit();drawAll()});
+readP();fit();drawAll();play();
+</script>
+</body>
+</html>
