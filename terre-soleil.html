@@ -191,11 +191,15 @@ function draw(c,W,H){
   text(c,'Masse du Soleil : '+sci(MS,2)+' kg',14,72,COL.ink,'15px '+FONT);
   if($('shF').checked) vname(c,14,96,'‖','F','S/T','‖ = '+sci(F0,2)+' N',COL.F,16,'left');
   // échelles (en haut à droite)
-  var yy=26;
-  { var u=10000, lb=u*L.kv, x1=W-18-lb;
-    bar(c,x1,yy,lb,COL.v); text(c,'Échelle des vitesses : 1 × 10⁴ m/s',x1-10,yy+5,COL.ink,'15px '+FONT,'right'); yy+=26; }
-  if($('shF').checked){ var uf=1e22, lbf=uf*L.kF, x2=W-18-lbf;
-    bar(c,x2,yy,lbf,COL.F); text(c,'Échelle des forces : 1 × 10²² N',x2-10,yy+5,COL.ink,'15px '+FONT,'right'); }
+  // échelles : en haut à droite sur grand écran, en bas à gauche sur écran étroit
+  var sc=[{l:10000*L.kv,col:COL.v,s:'Échelle des vitesses : 1 × 10⁴ m/s'}];
+  if($('shF').checked) sc.push({l:1e22*L.kF,col:COL.F,s:'Échelle des forces : 1 × 10²² N'});
+  var narrow=W<900, fs=narrow?13:15;
+  sc.forEach(function(e,q){
+    if(!narrow){ var yy=26+26*q, x1=W-18-e.l; bar(c,x1,yy,e.l,e.col); text(c,e.s,x1-10,yy+5,COL.ink,fs+'px '+FONT,'right'); }
+    else{ var yb=H-34-22*(sc.length-1-q); c.save(); c.font=fs+'px '+FONT; var tw=c.measureText(e.s).width; c.restore();
+      text(c,e.s,12,yb+5,COL.ink,fs+'px '+FONT,'left'); bar(c,12+tw+10,yb,e.l,e.col); }
+  });
 }
 function bar(c,x,y,l,col){c.save();c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y);c.moveTo(x,y-6);c.lineTo(x,y+6);c.moveTo(x+l,y-6);c.lineTo(x+l,y+6);c.stroke();c.restore();}
 
