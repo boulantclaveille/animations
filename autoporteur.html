@@ -243,8 +243,8 @@ function draw(c,W,H,exp){
   var y2l=Math.max(40,Math.min(ytop,L.yT-L.hm*1.5-10)), y1l=y2l-24;
   text(c,'Masse totale : M + m = '+fmtg(P.Mg)+' g + '+P.mg+' g = '+fmtg(P.Mg+P.mg)+' g',x0l,y1l,COL.ink,'bold 17px '+FONT);
   text(c,'Intervalle de temps entre deux points : τ = '+Math.round(P.tau*1000)+' ms',x0l,y2l,COL.ink,'bold 17px '+FONT);
-  // échelle des vitesses (en haut à droite)
-  if(anyV()){
+  // échelle des vitesses (en haut à droite), toujours visible
+  {
     var u=P.v1>1.2?1:0.5, lb=u*L.kv, sx=W-18-lb, sy=26;
     c.save(); c.strokeStyle=COL.v; c.lineWidth=3; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx+lb,sy);
     c.moveTo(sx,sy-6); c.lineTo(sx,sy+6); c.moveTo(sx+lb,sy-6); c.lineTo(sx+lb,sy+6); c.stroke(); c.restore();
