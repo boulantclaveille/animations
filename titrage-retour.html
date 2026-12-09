@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Titrage en retour : acide ascorbique du pomelo</title>
+<meta name="claude:search" content="Animation interactive de chimie (terminale) sur le titrage en retour : l'acide ascorbique d'un jus de pomelo réagit avec un excès de diiode, puis le diiode restant est dosé par spectrophotométrie ou par titrage au thiosulfate. Particules dans un bécher, barres de quantités de matière, tableaux d'avancement et droite d'étalonnage. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--asc:#d35400;--dha:#1f9d4c;--i2:#7a3e0c;--im:#5b6574;--th:#0a6fc6;--ex:#c2187a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font:clamp(12px,1.45vh,17px)/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:4px 10px;border-bottom:1px solid var(--line)}
+.top strong{font-size:1.3em}
+.principe{color:var(--ink)}
+.principe b{color:var(--ex)}
+main{display:flex;gap:8px;padding:6px 8px}
+.col{flex:1 1 0;display:flex;flex-direction:column;gap:6px}
+.box{border:1px solid #cfd6e0;border-radius:10px;padding:5px 8px}
+.box h3{margin:0 0 3px;font-size:1.05em;color:var(--acc)}
+.couples{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;align-items:center}
+.couples .c{font-weight:700}
+.eq{margin-top:4px;padding:4px 6px;background:#f4f7fb;border-radius:6px;font-weight:700;text-align:center}
+.small{font-size:.85em;color:var(--mute)}
+.asc{color:var(--asc)}.dha{color:var(--dha)}.i2{color:var(--i2)}.th{color:var(--th)}.ex{color:var(--ex)}
+.scene{position:relative;border:1px solid #cfd6e0;border-radius:10px;min-height:160px}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+button{font:inherit;font-weight:600;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+select{font:inherit;min-height:30px;border-radius:8px;border:1px solid var(--line);background:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;cursor:pointer}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl input{width:140px;accent-color:var(--acc)}
+output{font-weight:700;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:1.08em}
+td,th{border:1px solid #b8c2cf;padding:2px 4px;text-align:center;vertical-align:middle}
+th{background:#f4f7fb}
+td .small{display:block}
+td.lab{text-align:left;font-weight:600;white-space:nowrap}
+.num{display:block;color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums}
+.hid{color:var(--ex);font-style:italic}
+tr.equiv td{background:#fff3f9}
+.choice{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.choice label{border:2px solid var(--line);border-radius:10px;padding:3px 10px;font-weight:700;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.choice label.on{border-color:var(--acc);background:#eef4ff}
+.panel{display:none;flex:1 1 0;flex-direction:column;gap:6px}
+.panel.on{display:flex}
+.steps{margin:0;padding-left:1.4em}
+.steps li{margin:1px 0}
+.steps li.off{visibility:hidden}
+.fr{display:inline-block;vertical-align:middle;text-align:center;margin:0 2px;line-height:1.15}.fr>span{display:block;padding:0 2px}.fr>span+span{border-top:1.5px solid currentColor}
+.res{font-weight:700;color:var(--ex)}
+.nojs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#c62828;font-weight:700;background:#fff7f2;border-radius:10px;padding:10px}
+@media(min-width:900px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ .top{flex:none}
+ main{flex:1 1 0;min-height:0}
+ .col{min-height:0}
+ .scene{flex:1 1 0;min-height:0}
+ .box{flex:none}
+ .tbox{flex:0.75 1 0;min-height:0;display:flex}
+ .tbox table{height:100%}
+}
+@media(min-width:900px) and (max-height:850px){table{font-size:.95em}td,th{padding:1px 3px}}
+@media(max-width:899px){main{flex-direction:column}.scene{height:300px}}
+</style>
+</head>
+<body>
+<noscript><p style="color:#c62828;font-weight:700;padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<div class="top">
+  <strong>Titrage en retour : l'acide ascorbique du pomelo</strong>
+  <span class="principe">On ne dose pas directement l'acide ascorbique : on ajoute un <b>excès connu de diiode</b>, puis on dose le <b>diiode restant</b>.
+  &nbsp;n<sub>asc,i</sub> = n<sub>I₂,i</sub> − n<sub>I₂,f</sub></span>
+</div>
+<main>
+<!-- ============ COLONNE GAUCHE ============ -->
+<section class="col">
+  <div class="box">
+    <h3>1. Réaction de l'acide ascorbique avec le diiode (en excès)</h3>
+    <div class="couples">
+      <span class="c"><span class="dha">C₆H₆O₆(aq)</span> / <span class="asc">C₆H₈O₆(aq)</span></span>
+      <span><span class="asc">C₆H₈O₆(aq)</span> = <span class="dha">C₆H₆O₆(aq)</span> + 2 H⁺(aq) + 2 e⁻ <span class="small">(oxydation)</span></span>
+      <span class="c"><span class="i2">I₂(aq)</span> / I⁻(aq)</span>
+      <span><span class="i2">I₂(aq)</span> + 2 e⁻ = 2 I⁻(aq) <span class="small">(réduction)</span></span>
+    </div>
+    <div class="eq"><span class="asc">C₆H₈O₆(aq)</span> + <span class="i2">I₂(aq)</span> + 2 H₂O(ℓ) → <span class="dha">C₆H₆O₆(aq)</span> + 2 H₃O⁺(aq) + 2 I⁻(aq)
+      <div class="small" style="font-weight:400">Transformation lente et totale. V<sub>jus</sub> = 5,0 mL ; V<sub>I₂</sub> = 5,0 mL ; c<sub>I₂</sub> = 8,0×10⁻³ mol·L⁻¹ ; mélange F : V = 10,0 mL</div>
+    </div>
+  </div>
+  <div class="bar">
+    <button class="go" id="goL">Lancer</button>
+    <button id="pauseL">Pause</button>
+    <button id="resetL">Répéter</button>
+    <label class="ck">Ralenti <select id="slowL"><option value="2">× 2</option><option value="1" selected>× 1</option><option value="0.5">× 0,5</option><option value="0.25">× 0,25</option></select></label>
+    <label class="sl">x <input type="range" id="xL" min="0" max="1000" value="0"><output id="xLo"></output></label>
+    <label class="ck"><input type="checkbox" id="reveal"> Révéler n<sub>asc,i</sub></label>
+  </div>
+  <div class="scene" id="sceneL"><canvas id="cvL"></canvas><div class="nojs" id="nojs1">Le JavaScript ne s'exécute pas ici : ouvrez ce lien dans Safari ou Chrome.</div></div>
+  <div class="box tbox">
+    <table id="tabL">
+      <tr><th>Équation</th><th class="asc">C₆H₈O₆</th><th class="i2">I₂</th><th>2 H₂O</th><th class="dha">C₆H₆O₆</th><th>2 H₃O⁺</th><th>2 I⁻</th></tr>
+      <tr><td class="lab">État initial<br>x = 0</td>
+        <td>n<sub>asc,i</sub> = c<sub>asc</sub>×V<sub>jus</sub><span class="num" id="nAscI"></span></td>
+        <td>n<sub>I₂,i</sub> = c<sub>I₂</sub>×V<sub>I₂</sub><span class="num">= 8,0×10⁻³ × 5,0×10⁻³<br>= 4,0×10⁻⁵ mol</span></td>
+        <td>excès</td><td>0</td><td>0</td><td>0</td></tr>
+      <tr><td class="lab">En cours<br><span id="xCur">x</span></td>
+        <td>n<sub>asc,i</sub> − x<span class="num" id="cAsc"></span></td>
+        <td>n<sub>I₂,i</sub> − x<span class="num" id="cI2"></span></td>
+        <td>excès</td><td>x<span class="num" id="cDha"></span></td><td>2x<span class="num" id="cH"></span></td><td>2x<span class="num" id="cIm"></span></td></tr>
+      <tr><td class="lab">État final<br>x<sub>max</sub></td>
+        <td>n<sub>asc,i</sub> − x<sub>max</sub> = 0<span class="small">réactif limitant</span></td>
+        <td>n<sub>I₂,f</sub> = n<sub>I₂,i</sub> − x<sub>max</sub><span class="small ex">reste en excès → à doser</span></td>
+        <td>excès</td><td>x<sub>max</sub></td><td>2x<sub>max</sub></td><td>2x<sub>max</sub></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ COLONNE DROITE ============ -->
+<section class="col">
+  <div class="box">
+    <h3>2. Dosage du diiode restant dans le mélange F</h3>
+    <div class="choice" id="choice">
+      <label class="on"><input type="radio" name="meth" value="spectro" checked> Option 1 : spectrophotométrie (sujet)</label>
+      <label><input type="radio" name="meth" value="thio"> Option 2 : titrage par le thiosulfate</label>
+    </div>
+  </div>
+
+  <!-- Option 1 -->
+  <div class="panel on" id="pSpectro">
+    <div class="bar">
+      <button class="go" id="stepS">Étape suivante</button>
+      <button id="allS">Tout afficher</button>
+      <button id="resetS">Recommencer</button>
+      <span class="small">Dosage par étalonnage : A = k × c (loi de Beer-Lambert). Mesure : A<sub>F</sub> = 0,11</span>
+    </div>
+    <div class="scene" id="sceneS"><canvas id="cvS"></canvas></div>
+    <div class="box">
+      <ol class="steps" id="stepsS">
+        <li class="off">Lecture sur la droite d'étalonnage : A<sub>F</sub> = 0,11 ⟹ <b>c<sub>I₂,f</sub> = 1,15 mmol·L⁻¹ = 1,15×10⁻³ mol·L⁻¹</b></li>
+        <li class="off">n<sub>I₂,f</sub> = c<sub>I₂,f</sub> × V = 1,15×10⁻³ × 10,0×10⁻³ = <b>1,15×10⁻⁵ mol</b> <span class="small">(diiode restant)</span></li>
+        <li class="off">x<sub>max</sub> = n<sub>I₂,i</sub> − n<sub>I₂,f</sub> = 4,0×10⁻⁵ − 1,15×10⁻⁵ = <b>2,9×10⁻⁵ mol</b> <span class="small">(diiode ayant réagi)</span></li>
+        <li class="off">Acide ascorbique limitant : n<sub>asc,i</sub> = x<sub>max</sub> = 2,9×10⁻⁵ mol ⟹ <span class="res">c<sub>asc</sub> = <span class="fr"><span>n<sub>asc,i</sub></span><span>V<sub>jus</sub></span></span> = <span class="fr"><span>2,9×10⁻⁵</span><span>5,0×10⁻³</span></span> ≈ 5,8×10⁻³ mol·L⁻¹</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Option 2 -->
+  <div class="panel" id="pThio">
+    <div class="box">
+      <div class="couples">
+        <span class="c"><span class="i2">I₂(aq)</span> / I⁻(aq)</span>
+        <span><span class="i2">I₂(aq)</span> + 2 e⁻ = 2 I⁻(aq)</span>
+        <span class="c">S₄O₆²⁻(aq) / <span class="th">S₂O₃²⁻(aq)</span></span>
+        <span>2 <span class="th">S₂O₃²⁻(aq)</span> = S₄O₆²⁻(aq) + 2 e⁻</span>
+      </div>
+      <div class="eq"><span class="i2">I₂(aq)</span> + 2 <span class="th">S₂O₃²⁻(aq)</span> → 2 I⁻(aq) + S₄O₆²⁻(aq)
+        <div class="small" style="font-weight:400">Titrage de tout le mélange F (10,0 mL) par Na₂S₂O₃ : c<sub>T</sub> = 2,0×10⁻³ mol·L⁻¹ <i>(valeur choisie, absente du sujet)</i></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button class="go" id="goT">Lancer</button>
+      <button id="pauseT">Pause</button>
+      <button id="resetT">Répéter</button>
+      <label class="sl">V <input type="range" id="vT" min="0" max="200" value="0"><output id="vTo"></output></label>
+      <label class="ck"><input type="checkbox" id="amidon"> Empois d'amidon</label>
+    </div>
+    <div class="scene" id="sceneT"><canvas id="cvT"></canvas></div>
+    <div class="box tbox">
+      <table>
+        <tr><th>Équation</th><th class="i2">I₂</th><th class="th">2 S₂O₃²⁻</th><th>2 I⁻</th><th>S₄O₆²⁻</th></tr>
+        <tr><td class="lab">État initial</td>
+          <td>n<sub>I₂,f</sub> <span class="small">(inconnue)</span><span class="num" id="tI2i"></span></td>
+          <td>n<sub>T</sub> = c<sub>T</sub>×V<span class="num" id="tTi"></span></td>
+          <td>(présents)</td><td>0</td></tr>
+        <tr><td class="lab">En cours (x)</td>
+          <td>n<sub>I₂,f</sub> − x</td><td>c<sub>T</sub>×V − 2x</td><td>… + 2x</td><td>x</td></tr>
+        <tr class="equiv"><td class="lab">Équivalence<br>(x<sub>E</sub>)</td>
+          <td>n<sub>I₂,f</sub> − x<sub>E</sub> = 0</td><td>c<sub>T</sub>×V<sub>E</sub> − 2x<sub>E</sub> = 0</td><td>… + 2x<sub>E</sub></td><td>x<sub>E</sub></td></tr>
+        <tr class="equiv"><td class="lab ex">Relation à<br>l'équivalence</td>
+          <td colspan="4" style="text-align:left">Proportions stœchiométriques : x<sub>E</sub> = n<sub>I₂,f</sub> et x<sub>E</sub> = <span class="fr"><span>c<sub>T</sub>×V<sub>E</sub></span><span>2</span></span> ⟹ <b><span class="fr"><span>n<sub>I₂,f</sub></span><span>1</span></span> = <span class="fr"><span>c<sub>T</sub>×V<sub>E</sub></span><span>2</span></span></b>
+            <span class="num" id="tRel"></span><span class="num" id="tAsc"></span></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+document.getElementById('nojs1').style.display='none';
+var $=function(i){return document.getElementById(i);};
+function fmt(v,d){ // notation scientifique à la française
+  if(v===0) return '0';
+  var e=Math.floor(Math.log(Math.abs(v))/Math.LN10+1e-9), m=v/Math.pow(10,e);
+  if(Math.abs(m)>=9.995){m/=10;e++;}
+  var s=m.toFixed(d===undefined?2:d).replace('.',',');
+  var sup={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+  var es=String(e).split('').map(function(c){return sup[c];}).join('');
+  return s+'×10'+es;
+}
+function setupCanvas(cv){
+  var r=cv.parentNode.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  var w=Math.max(50,r.width), h=Math.max(50,r.height);
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,w:w,h:h};
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();}
+function txs(ctx,a,sb,b,x,y,f){ctx.textAlign='left';ctx.fillText(a,x,y);var w=ctx.measureText(a).width;var F=ctx.font;ctx.font=F.replace(/[0-9.]+px/,(f*0.7)+'px');ctx.fillText(sb,x+w,y+f*0.3);var w2=ctx.measureText(sb).width;ctx.font=F;ctx.fillText(b,x+w+w2,y);}
+function fsz(h){return Math.max(11,Math.min(18,h/22));}
+// beaker drawing: returns interior rect
+function beaker(ctx,x,y,w,h,fillFrac,color){
+  var top=y+h*(1-fillFrac);
+  ctx.fillStyle=color; ctx.fillRect(x+2,top,w-4,y+h-top-2);
+  ctx.strokeStyle='#33404f'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(x-6,y-6); ctx.lineTo(x,y); ctx.lineTo(x,y+h); ctx.lineTo(x+w,y+h); ctx.lineTo(x+w,y); ctx.lineTo(x+w+6,y-6); ctx.stroke();
+  return top;
+}
+
+/* ================== GAUCHE ================== */
+var NA=29, NI=40; // 1 particule = 1,0×10⁻⁶ mol
+var nAsc=2.9e-5, nI2i=4.0e-5, xmax=nAsc;
+var rnd=(function(s){return function(){s=(s*16807)%2147483647;return (s-1)/2147483646;};})(12345);
+var parts=[];
+function mk(type,idx){return {t:type,i:idx,u:rnd(),v:rnd(),p:rnd()*6.28,q:rnd()*6.28};}
+for(var i=0;i<NA;i++) parts.push(mk('a',i));
+for(var j=0;j<NI;j++) parts.push(mk('i',j));
+var xL=0, runL=false, lastT=0, timeL=0;
+function slow(id){return parseFloat($(id).value);}
+
+function drawL(){
+  var c=setupCanvas($('cvL')), ctx=c.ctx, W=c.w, H=c.h, f=fsz(H);
+  ctx.clearRect(0,0,W,H);
+  var k=Math.round(xL/xmax*NA); // paires ayant réagi
+  var nI2=nI2i-xL;
+  // bécher
+  var bw=Math.min(W*0.46,H*1.0), bh=H-3.2*f-14, bx=12, by=1.6*f+6;
+  var alpha=0.08+0.5*nI2/nI2i;
+  ctx.font='600 '+f+'px system-ui,sans-serif'; ctx.fillStyle='#141a22'; ctx.textAlign='left';
+  ctx.fillText('Mélange : jus + diiode',bx,f+2);
+  var top=beaker(ctx,bx,by,bw,bh,0.88,'rgba(190,120,20,'+alpha.toFixed(3)+')');
+  var ix=bx+10, iw=bw-20, iy=top+8, ih=by+bh-top-16;
+  var t=timeL, R=Math.max(3.5,Math.min(8,Math.sqrt(iw*ih/(NA+NI))/4.2));
+  for(var n=0;n<parts.length;n++){
+    var P=parts[n];
+    var px=ix+R+(iw-2*R)*(0.5+0.47*Math.sin(P.p+0.37*t+6.28*P.u));
+    var py=iy+R+(ih-2*R)*(0.5+0.47*Math.sin(P.q+0.29*t+6.28*P.v));
+    var reacted=P.i<k;
+    if(P.t==='a'){
+      ctx.beginPath(); ctx.arc(px,py,R*1.15,0,6.283);
+      ctx.fillStyle=reacted?'#1f9d4c':'#d35400'; ctx.fill();
+    } else {
+      if(reacted){
+        ctx.fillStyle='#8a96a6';
+        ctx.beginPath(); ctx.arc(px-R*0.9,py,R*0.55,0,6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(px+R*0.9,py+R*0.4,R*0.55,0,6.283); ctx.fill();
+      } else {
+        ctx.fillStyle='#7a3e0c';
+        ctx.beginPath(); ctx.arc(px-R*0.6,py,R*0.85,0,6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(px+R*0.6,py,R*0.85,0,6.283); ctx.fill();
+      }
+    }
+  }
+  // légende
+  var lx=bx+bw+18, ly=by+4, lf=f*0.9;
+  ctx.font=lf+'px system-ui,sans-serif'; ctx.textAlign='left';
+  function leg(col,txt,dbl,small){
+    ctx.fillStyle=col; ctx.beginPath();
+    if(dbl){ctx.arc(lx+3,ly,5,0,6.283);ctx.fill();ctx.beginPath();ctx.arc(lx+11,ly,5,0,6.283);}
+    else ctx.arc(lx+7,ly,small?4:6,0,6.283);
+    ctx.fill(); ctx.fillStyle='#141a22'; ctx.fillText(txt,lx+22,ly+lf*0.35); ly+=lf*1.35;
+  }
+  leg('#d35400','C₆H₈O₆ (acide ascorbique)');
+  leg('#7a3e0c','I₂ (diiode)',true);
+  leg('#1f9d4c','C₆H₆O₆');
+  leg('#8a96a6','I⁻',false,true);
+  ctx.fillStyle='#5b6574'; ctx.fillText('1 particule ↔ 1,0×10⁻⁶ mol',lx,ly+lf*0.3);
+  // barres empilées
+  var gx=lx+4, gw=W-gx-12, top2=ly+lf*1.2, gh=by+bh-top2;
+  if(gh>60&&gw>120){
+    var scale=(gh-1.2*lf)/nI2i, base=by+bh, bwid=Math.min(70,gw/4);
+    var b1=gx+gw*0.12, b2=gx+gw*0.55;
+    ctx.strokeStyle='#33404f'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(gx,base); ctx.lineTo(gx+gw,base); ctx.stroke();
+    // acide : initial (contour) et restant (plein)
+    ctx.strokeStyle='#d35400'; ctx.lineWidth=2; ctx.setLineDash([5,4]); ctx.strokeRect(b1,base-nAsc*scale,bwid,nAsc*scale); ctx.setLineDash([]);
+    ctx.fillStyle='#d35400'; ctx.fillRect(b1,base-(nAsc-xL)*scale,bwid,(nAsc-xL)*scale);
+    // diiode : partie basse (= n acide) qui réagit, partie haute = excès
+    var hRe=xL*scale, hA=nAsc*scale, hT=nI2i*scale;
+    ctx.fillStyle='rgba(122,62,12,0.15)'; ctx.fillRect(b2,base-hRe,bwid,hRe);
+    ctx.fillStyle='#7a3e0c'; ctx.fillRect(b2,base-hA,bwid,hA-hRe);
+    ctx.fillStyle='#a0521a'; ctx.fillRect(b2,base-hT,bwid,hT-hA);
+    ctx.strokeStyle='#7a3e0c'; ctx.lineWidth=2; ctx.strokeRect(b2,base-hT,bwid,hT);
+    ctx.strokeStyle='#5b6574'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]); ctx.beginPath(); ctx.moveTo(b1,base-hA); ctx.lineTo(b2+bwid+18,base-hA); ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign='center'; ctx.font='600 '+lf+'px system-ui,sans-serif';
+    ctx.fillStyle='#d35400'; ctx.fillText('n(C₆H₈O₆)',b1+bwid/2,base+lf*1.2);
+    ctx.fillStyle='#7a3e0c'; ctx.fillText('n(I₂)',b2+bwid/2,base+lf*1.2);
+    var axx=b2+bwid+8, tx=axx+14, maxw=W-tx-4;
+    function brace(y1,y2,col){ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(axx,y1);ctx.lineTo(axx+8,y1);ctx.lineTo(axx+8,y2);ctx.lineTo(axx,y2);ctx.stroke();}
+    brace(base-hT,base-hA,'#c2187a');
+    ctx.fillStyle='#c2187a'; ctx.textAlign='left'; ctx.font='700 '+lf+'px system-ui,sans-serif';
+    var ym=base-(hT+hA)/2;
+    ctx.fillText('excès',tx,ym-lf*0.2,maxw);
+    ctx.font=lf+'px system-ui,sans-serif'; ctx.fillText('= n(I₂) restant',tx,ym+lf,maxw);
+    brace(base-hA+3,base,'#5b6574');
+    ctx.fillStyle='#5b6574'; ctx.font='600 '+lf+'px system-ui,sans-serif';
+    ctx.fillText('réagit avec',tx,base-hA/2-lf*0.2,maxw);
+    ctx.font=lf+'px system-ui,sans-serif'; ctx.fillText('l\'acide : x',tx,base-hA/2+lf,maxw);
+  }
+}
+function updTableL(){
+  var rev=$('reveal').checked;
+  $('nAscI').innerHTML=rev?'= 5,8×10⁻³ × 5,0×10⁻³<br>= 2,9×10⁻⁵ mol':'<span class="hid">inconnue : c\'est ce qu\'on cherche</span>';
+  $('xCur').innerHTML='x = '+fmt(xL,1)+' mol';
+  $('cAsc').innerHTML=rev?'= '+fmt(nAsc-xL,1)+' mol':'<span class="hid">?</span>';
+  $('cI2').textContent='= '+fmt(nI2i-xL,2)+' mol';
+  $('cDha').textContent='= '+fmt(xL,1);
+  $('cH').textContent='= '+fmt(2*xL,1);
+  $('cIm').textContent='= '+fmt(2*xL,1);
+  $('xL').value=Math.round(xL/xmax*1000);
+  $('xLo').textContent=fmt(xL,1)+' mol';
+}
+$('xL').addEventListener('input',function(){runL=false;xL=xmax*this.value/1000;updTableL();});
+$('goL').onclick=function(){if(xL>=xmax)xL=0;runL=true;};
+$('pauseL').onclick=function(){runL=false;};
+$('resetL').onclick=function(){xL=0;runL=true;};
+$('reveal').onchange=updTableL;
+
+/* ================== DROITE : CHOIX ================== */
+var meth='spectro';
+var radios=document.querySelectorAll('input[name=meth]');
+for(var r=0;r<radios.length;r++) radios[r].addEventListener('change',function(){
+  meth=this.value;
+  for(var q=0;q<radios.length;q++) radios[q].parentNode.className=radios[q].checked?'on':'';
+  $('pSpectro').className='panel'+(meth==='spectro'?' on':'');
+  $('pThio').className='panel'+(meth==='thio'?' on':'');
+});
+
+/* ================== OPTION 1 : SPECTRO ================== */
+var pts=[[0,0],[0.2,0.021],[0.4,0.040],[0.8,0.077],[1.2,0.115],[1.6,0.150],[2.0,0.194]];
+var kS=0.11/1.15, stepS=0, readAnim=0;
+function drawS(){
+  var c=setupCanvas($('cvS')), ctx=c.ctx, W=c.w, H=c.h, f=fsz(H)*0.95;
+  ctx.clearRect(0,0,W,H);
+  var L=4.2*f, Rm=14, T=1.6*f, B=2.6*f, gw=W-L-Rm, gh=H-T-B;
+  function X(cc){return L+cc/2.0*gw;} function Y(a){return T+gh-a/0.2*gh;}
+  ctx.strokeStyle='#e3e7ee'; ctx.lineWidth=1;
+  for(var cc=0;cc<=2.0001;cc+=0.1){ctx.beginPath();ctx.moveTo(X(cc),Y(0));ctx.lineTo(X(cc),Y(0.2));ctx.stroke();}
+  for(var a=0;a<=0.2001;a+=0.02){ctx.beginPath();ctx.moveTo(X(0),Y(a));ctx.lineTo(X(2),Y(a));ctx.stroke();}
+  ctx.strokeStyle='#141a22'; ctx.lineWidth=1.8;
+  ctx.beginPath(); ctx.moveTo(X(0),Y(0.2)); ctx.lineTo(X(0),Y(0)); ctx.lineTo(X(2),Y(0)); ctx.stroke();
+  ctx.fillStyle='#141a22'; ctx.font=f+'px system-ui,sans-serif'; ctx.textAlign='center';
+  for(cc=0;cc<=2.0001;cc+=0.5) ctx.fillText(String(cc).replace('.',','),X(cc),Y(0)+f*1.1);
+  ctx.textAlign='right';
+  for(a=0;a<=0.2001;a+=0.04) ctx.fillText(a.toFixed(2).replace('.',','),X(0)-5,Y(a)+f*0.35);
+  ctx.textAlign='right'; ctx.fillText('c(I₂) en mmol·L⁻¹',X(2),Y(0)+f*2.3);
+  ctx.textAlign='left'; ctx.fillText('Absorbance A',X(0)+6,T-f*0.45);
+  // droite
+  ctx.strokeStyle='#2a6fdb'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X(0),Y(0)); ctx.lineTo(X(2),Y(kS*2)); ctx.stroke();
+  ctx.strokeStyle='#141a22'; ctx.lineWidth=2;
+  for(var p=0;p<pts.length;p++){var px=X(pts[p][0]),py=Y(pts[p][1]);ctx.beginPath();ctx.moveTo(px-6,py);ctx.lineTo(px+6,py);ctx.moveTo(px,py-6);ctx.lineTo(px,py+6);ctx.stroke();}
+  // lecture
+  if(stepS>=1){
+    var t=Math.min(1,readAnim), A0=0.11, c0=1.15;
+    ctx.strokeStyle='#c2187a'; ctx.lineWidth=2.5; ctx.setLineDash([7,5]);
+    var t1=Math.min(1,t*2), t2=Math.max(0,t*2-1);
+    ctx.beginPath(); ctx.moveTo(X(0),Y(A0)); ctx.lineTo(X(0)+(X(c0)-X(0))*t1,Y(A0));
+    if(t2>0){ctx.lineTo(X(c0),Y(A0)+(Y(0)-Y(A0))*t2);}
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#c2187a'; ctx.font='700 '+f+'px system-ui,sans-serif';
+    txs(ctx,'A','F',' = 0,11',X(0)+6,Y(A0)-6,f);
+    if(t2>=1){ctx.beginPath();ctx.arc(X(c0),Y(A0),5,0,6.283);ctx.fill();
+      txs(ctx,'c','I₂,f',' = 1,15 mmol·L⁻¹',X(c0)+8,Y(0)-8,f);}
+  }
+}
+function showSteps(){var li=$('stepsS').children;for(var i=0;i<li.length;i++)li[i].className=i<stepS?'':'off';}
+$('stepS').onclick=function(){if(stepS<4){stepS++; if(stepS===1)readAnim=0;} showSteps();};
+$('allS').onclick=function(){stepS=4;readAnim=1;showSteps();};
+$('resetS').onclick=function(){stepS=0;readAnim=0;showSteps();};
+
+/* ================== OPTION 2 : THIOSULFATE ================== */
+var cT=2.0e-3, nI2f=1.15e-5, VE=2*nI2f/cT*1000; // mL → 11,5
+var V=0, runT=false;
+function updTableT(){
+  $('vT').value=Math.round(V*10); $('vTo').textContent=V.toFixed(1).replace('.',',')+' mL';
+  var eq=V>=VE-1e-9;
+  $('tI2i').innerHTML=eq?'= 1,15×10⁻⁵ mol (trouvée)':'<span class="hid">? (à déterminer)</span>';
+  $('tTi').textContent='= 2,0×10⁻³ × '+(V.toFixed(1).replace('.',','))+'×10⁻³ = '+(V>0?fmt(cT*V/1000,2):'0')+' mol';
+  $('tRel').innerHTML=eq?'n<sub>I₂,f</sub> = <span class="fr"><span>2,0×10⁻³ × 11,5×10⁻³</span><span>2</span></span> = 1,15×10⁻⁵ mol':'<span class="hid">Verser jusqu\'à la décoloration : V<sub>E</sub> = ?</span>';
+  $('tAsc').innerHTML=eq?'n<sub>asc,i</sub> = n<sub>I₂,i</sub> − n<sub>I₂,f</sub> = 4,0×10⁻⁵ − 1,15×10⁻⁵ ≈ <b class="ex">2,9×10⁻⁵ mol</b>':'';
+}
+function drawT(){
+  var c=setupCanvas($('cvT')), ctx=c.ctx, W=c.w, H=c.h, f=fsz(H);
+  ctx.clearRect(0,0,W,H);
+  var cx=W*0.3;
+  // burette
+  var bTop=8, bH=H*0.55, bW=Math.max(16,W*0.035), bx=cx-bW/2;
+  var Vmax=20, lev=bTop+12+(bH-14)*(V/25);
+  ctx.fillStyle='rgba(10,111,198,0.25)'; ctx.fillRect(bx,lev,bW,bTop+bH-lev);
+  ctx.strokeStyle='#33404f'; ctx.lineWidth=2; ctx.strokeRect(bx,bTop,bW,bH);
+  ctx.beginPath(); ctx.moveTo(cx,bTop+bH); ctx.lineTo(cx,bTop+bH+14); ctx.stroke();
+  ctx.font=(f*0.8)+'px system-ui,sans-serif'; ctx.fillStyle='#33404f'; ctx.textAlign='right';
+  for(var g=0;g<=25;g+=5){var gy=bTop+12+(bH-14)*(g/25); ctx.beginPath(); ctx.moveTo(bx,gy); ctx.lineTo(bx+bW*0.5,gy); ctx.stroke(); ctx.fillText(g,bx-4,gy+f*0.3);}
+  ctx.textAlign='left'; ctx.fillStyle='#0a6fc6'; ctx.font='600 '+f+'px system-ui,sans-serif';
+  ctx.fillText('Na₂S₂O₃',bx+bW+8,bTop+f);ctx.font=(f*0.85)+'px system-ui,sans-serif';txs(ctx,'c','T',' = 2,0×10⁻³ mol·L⁻¹',bx+bW+8,bTop+f*2.2,f*0.85);
+  // goutte
+  if(runT&&V<Vmax){var dy=(Date.now()/4)%30; ctx.fillStyle='#0a6fc6'; ctx.beginPath(); ctx.arc(cx,bTop+bH+16+dy,3,0,6.283); ctx.fill();}
+  // bécher
+  var bkW=Math.min(W*0.3,H*0.45), bkH=H-bTop-bH-30, bkx=cx-bkW/2, bky=bTop+bH+26;
+  if(bkH>20){
+    var rest=Math.max(0,1-V/VE), col;
+    if($('amidon').checked) col='rgba(25,35,120,'+(0.85*rest).toFixed(3)+')';
+    else col='rgba(190,120,20,'+(0.06+0.55*rest).toFixed(3)+')';
+    if(rest===0) col='rgba(230,240,250,0.6)';
+    beaker(ctx,bkx,bky,bkW,bkH,0.6+0.3*V/Vmax,col);
+  }
+  // panneau de droite : n(I2) restant vs V
+  var gx=W*0.55, gw=W-gx-12, gy=12, gh=H-gy-2.6*f;
+  if(gw>100){
+    function X(v){return gx+v/Vmax*gw;} function Y(n){return gy+gh-n/1.3e-5*gh;}
+    ctx.strokeStyle='#141a22'; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(X(0),gy); ctx.lineTo(X(0),Y(0)); ctx.lineTo(X(Vmax),Y(0)); ctx.stroke();
+    ctx.font=(f*0.85)+'px system-ui,sans-serif'; ctx.fillStyle='#141a22'; ctx.textAlign='center';
+    for(var v=0;v<=20;v+=5) ctx.fillText(v,X(v),Y(0)+f);
+    ctx.textAlign='right'; ctx.fillText('V (mL)',X(Vmax),Y(0)+f*2.1);
+    ctx.textAlign='left'; ctx.fillText('n(I₂) dans le bécher',X(0)+5,gy+f*0.6);
+    ctx.strokeStyle='#999'; ctx.lineWidth=1; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(X(0),Y(nI2f)); ctx.lineTo(X(Vmax),Y(nI2f)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#7a3e0c'; ctx.font=(f*0.85)+'px system-ui,sans-serif'; ctx.textAlign='right'; ctx.save(); ctx.translate(X(0)-4,Y(nI2f)); ctx.rotate(-Math.PI/2); ctx.textAlign='center'; ctx.fillText('1,15×10⁻⁵',0,0); ctx.restore();
+    ctx.strokeStyle='#7a3e0c'; ctx.lineWidth=3; ctx.beginPath();
+    var vv=Math.min(V,VE); ctx.moveTo(X(0),Y(nI2f)); ctx.lineTo(X(vv),Y(nI2f*(1-vv/VE)));
+    if(V>VE) ctx.lineTo(X(V),Y(0)); ctx.stroke();
+    if(V>=VE){
+      ctx.strokeStyle='#c2187a'; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(X(VE),gy+f); ctx.lineTo(X(VE),Y(0)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='#c2187a'; ctx.font='700 '+f+'px system-ui,sans-serif'; ctx.textAlign='left';
+      txs(ctx,'V','E',' = 11,5 mL',X(VE)+6,gy+f*2,f);
+      ctx.font=(f*0.85)+'px system-ui,sans-serif'; ctx.fillText('décoloration',X(VE)+6,gy+f*3.2);
+    }
+  }
+}
+$('vT').addEventListener('input',function(){runT=false;V=this.value/10;updTableT();});
+$('goT').onclick=function(){if(V>=20)V=0;if(Math.abs(V-VE)<1e-9)V+=0.01;runT=true;};
+$('pauseT').onclick=function(){runT=false;};
+$('resetT').onclick=function(){V=0;runT=true;};
+$('amidon').onchange=function(){};
+
+/* ================== BOUCLE ================== */
+function loop(ts){
+  var dt=lastT?Math.min(0.1,(ts-lastT)/1000):0; lastT=ts;
+  timeL+=dt;
+  if(runL){xL+=xmax/6*dt*slow('slowL'); if(xL>=xmax){xL=xmax;runL=false;} updTableL();}
+  if(runT){var rate=(Math.abs(V-VE)<1.5)?0.6:2.5; V+=rate*dt; if(V>=20){V=20;runT=false;}
+    if(V>=VE&&V-rate*dt<VE){V=VE;runT=false;} updTableT();}
+  if(stepS>=1&&readAnim<1) readAnim+=dt/1.6;
+  try{drawL();}catch(e){}
+  try{ if(meth==='spectro') drawS(); else drawT(); }catch(e){}
+  requestAnimationFrame(loop);
+}
+updTableL(); updTableT(); showSteps();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
