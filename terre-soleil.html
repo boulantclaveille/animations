@@ -192,7 +192,7 @@ function draw(c,W,H){
   if($('shF').checked) vname(c,14,96,'‖','F','S/T','‖ = '+sci(F0,2)+' N',COL.F,16,'left');
   // échelles (en haut à droite)
   var yy=26;
-  if(anyV()){ var u=10000, lb=u*L.kv, x1=W-18-lb;
+  { var u=10000, lb=u*L.kv, x1=W-18-lb;
     bar(c,x1,yy,lb,COL.v); text(c,'Échelle des vitesses : 1 × 10⁴ m/s',x1-10,yy+5,COL.ink,'15px '+FONT,'right'); yy+=26; }
   if($('shF').checked){ var uf=1e22, lbf=uf*L.kF, x2=W-18-lbf;
     bar(c,x2,yy,lbf,COL.F); text(c,'Échelle des forces : 1 × 10²² N',x2-10,yy+5,COL.ink,'15px '+FONT,'right'); }
