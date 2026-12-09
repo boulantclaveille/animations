@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terre autour du Soleil</title>
+<meta name="claude:search" content="Animation interactive de physique sur fond blanc : la Terre, modélisée par un point, décrit une orbite circulaire autour du Soleil. Positions numérotées à intervalle de temps réglable, repère gradué centré sur le Soleil, vecteurs vitesse, variation de vitesse et force gravitationnelle à cocher, échelle des vitesses, export en image PNG.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--F:#c2185b;--v:#0a5fc6;--dv:#c62828}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:4px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ex{border-color:#2e7d32;color:#2e7d32}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;font-weight:700;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sep{width:1px;align-self:stretch;background:var(--line)}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+details{font-size:13px;color:var(--mute);max-width:1000px}details summary{cursor:pointer;font-weight:600}
+.msg{color:#c62828;font-weight:700}
+.scene{position:relative;margin:0 10px 6px;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:70%}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.nojs{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit}
+#ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,26,34,.75);z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
+#ov img{max-width:94vw;max-height:78vh;background:#fff;border-radius:6px}
+#ov p{color:#fff;margin:0;text-align:center}
+@media(min-width:800px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .scene{flex:1 1 0;min-height:260px}.scene::before{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Terre autour du Soleil</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="raz">Recommencer</button>
+  <label class="ck"><select title="Vitesse de lecture" id="slow"><option value="1" selected>vitesse normale</option><option value="0.5">ralenti × 1/2</option><option value="0.25">ralenti × 1/4</option></select></label>
+  <button class="ex" id="exp">Export</button>
+  <span class="sep"></span>
+  <label class="ck">Intervalle τ = <select id="tau"></select></label>
+  <span class="sep"></span>
+  <label class="ck"><input type="checkbox" id="shC"> Trajectoire (cercle)</label>
+  <label class="ck"><input type="checkbox" id="shF"> <b style="color:var(--F)">Force <span class="vec">F</span><sub>S/T</sub></b></label>
+  <span class="msg" id="msg"></span>
+</div>
+<div class="bar">
+  <label class="ck">Point <b>i =</b> <select id="pt"></select></label>
+  <label class="ck"><input type="checkbox" id="shA"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lA"></sub></b></label>
+  <label class="ck"><input type="checkbox" id="shB"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lB"></sub></b></label>
+  <label class="ck"><input type="checkbox" id="shD"> <b style="color:var(--dv)">Δ<span class="vec">v</span><sub id="lD"></sub></b></label>
+  <span class="sep"></span>
+  <label class="ck">Second point <b>j =</b> <select id="pt2"></select></label>
+  <label class="ck"><input type="checkbox" id="shA2"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lA2"></sub></b></label>
+  <label class="ck"><input type="checkbox" id="shB2"> <b style="color:var(--v)"><span class="vec">v</span><sub id="lB2"></sub></b></label>
+  <label class="ck"><input type="checkbox" id="shD2"> <b style="color:var(--dv)">Δ<span class="vec">v</span><sub id="lD2"></sub></b></label>
+  <details><summary>Rappel de cours</summary>Référentiel héliocentrique, repère d'origine O placée au centre d'inertie du Soleil (graduations : 1 × 10<sup>10</sup> m). La Terre (M<sub>T</sub> = 5,98 × 10<sup>24</sup> kg) et le Soleil (M<sub>S</sub> = 1,99 × 10<sup>30</sup> kg) sont modélisés par des points ; r = 1,49 × 10<sup>11</sup> m reste constante : mouvement circulaire uniforme, sens horaire, point 0 en haut. Force du Soleil sur la Terre : F<sub>S/T</sub> = G·M<sub>S</sub>·M<sub>T</sub> / r<sup>2</sup> avec G = 6,67 × 10<sup>−11</sup> N·m<sup>2</sup>·kg<sup>−2</sup>, dirigée vers le Soleil. Vitesse au point M<sub>j</sub> : v<sub>j</sub> = M<sub>j−1</sub>M<sub>j+1</sub> / (2τ). Variation de vitesse au point M<sub>i</sub> : Δ<span class="vec">v</span><sub>i</sub> = <span class="vec">v</span><sub>i+1</sub> − <span class="vec">v</span><sub>i−1</sub>, pendant Δt = 2τ ; elle est dirigée vers le Soleil, comme la force. v et Δv sont à la même échelle (en haut à droite).</details>
+</div>
+<div class="scene" id="scene">
+  <canvas id="cv" aria-label="Orbite circulaire de la Terre autour du Soleil, positions successives numérotées, repère gradué, vecteurs vitesse, variation de vitesse et force"></canvas>
+  <div class="nojs" id="nojs"><p class="msg">L'animation ne peut pas démarrer ici (aperçu sans JavaScript).</p><p>Ouvrez ce lien dans Safari ou Chrome.</p></div>
+</div>
+<noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<div id="ov"><img id="ovimg" alt="Image exportée"><p>Si le téléchargement n'a pas démarré : clic droit (ou appui long) sur l'image → « Enregistrer l'image ».</p><button id="ovclose">Fermer</button></div>
+<script>
+(function(){
+document.getElementById('nojs').style.display='none';
+var $=function(i){return document.getElementById(i)};
+var GG=6.67e-11, MS=1.99e30, MT=5.98e24, R=1.49e11, DAY=86400;
+var GM=GG*MS, OMEGA=Math.sqrt(GM/(R*R*R)), TP=2*Math.PI/OMEGA, V0=OMEGA*R, F0=GG*MS*MT/(R*R);
+var TURN=12;                                   // durée d'un tour à vitesse normale (s)
+var COL={ink:'#141a22',mute:'#5b6574',F:'#c2185b',v:'#0a5fc6',dv:'#c62828',mv:'#6a1b9a',pt:'#141a22',hi:'#c62828',ax:'#455a64',sun:'#f9a825',earth:'#1565c0'};
+var FONT='system-ui,-apple-system,"Segoe UI",sans-serif';
+[5,7,10,12,15,20,25,30].forEach(function(d){var o=document.createElement('option');o.value=d;o.text=d+' jours';if(d===15)o.selected=true;$('tau').appendChild(o);});
+var P={}, t=0, playing=false, last=0;
+function fr(x,d){var s=x.toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace('.',',').replace(/^-/,'−');}
+var SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+function sup(n){return String(n).split('').map(function(ch){return SUP[ch]||ch;}).join('');}
+function sci(x,d){var e=Math.floor(Math.log(Math.abs(x))/Math.LN10), m=x/Math.pow(10,e); if(+m.toFixed(d)>=10){m/=10;e++;} return fr(m,d)+' × 10'+sup(e);}
+function kms(v){return sci(v,2)+' m/s';}
+
+function readP(keep){
+  P.td=+$('tau').value; P.tau=P.td*DAY;
+  P.N=Math.floor(TP/P.tau-1);                 // dernier point : pas trop près du point 0
+  fillSel($('pt'),keep,Math.max(1,Math.round(P.N/8)));
+  fillSel($('pt2'),keep,Math.min(P.N-1,Math.round(P.N*5/8)));
+  labels();
+}
+function ang(tt){return Math.PI/2-OMEGA*tt;}           // sens horaire, départ en haut
+function pos(tt){var a=ang(tt);return {x:R*Math.cos(a),y:R*Math.sin(a)};}
+function pj(j){return pos(j*P.tau);}
+function vj(j){var a=pj(j-1),b=pj(j+1);return {x:(b.x-a.x)/(2*P.tau),y:(b.y-a.y)/(2*P.tau)};}
+function nrm(v){return Math.sqrt(v.x*v.x+v.y*v.y);}
+function fillSel(s,keep,def){var old=+s.value; s.innerHTML='';
+  for(var i=1;i<=P.N-1;i++){var o=document.createElement('option');o.value=i;o.text=i;s.appendChild(o);}
+  s.value=(keep&&old>=1&&old<=P.N-1)?old:def;}
+function labels(){['','2'].forEach(function(k){var i=+$('pt'+k).value;$('lA'+k).textContent=i-1;$('lB'+k).textContent=i+1;$('lD'+k).textContent=i;});}
+function anyV(){return ['shA','shB','shD','shA2','shB2','shD2'].some(function(id){return $(id).checked;});}
+
+// ---------- mise en page ----------
+function layout(W,H){
+  var L={W:W,H:H};
+  L.Rp=Math.max(80,Math.min(H/2-46,W*0.3));  // rayon de l'orbite en px
+  L.cx=W/2; L.cy=H/2+8;
+  L.k=L.Rp/R;                                  // px par m
+  L.kv=0.72*L.Rp/V0;                           // px par (m/s)
+  L.kF=0.30*L.Rp/F0;                           // px par N
+  return L;
+}
+function sx(L,x){return L.cx+x*L.k;} function sy(L,y){return L.cy-y*L.k;}
+
+// ---------- primitives ----------
+function arrow(c,x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,Ln=Math.sqrt(dx*dx+dy*dy); if(Ln<0.5) return;
+  var ux=dx/Ln,uy=dy/Ln,h=Math.min(14,Ln*0.55+2);
+  c.save(); c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w||3; c.lineCap='round';
+  if(dash&&c.setLineDash) c.setLineDash(dash);
+  if(Ln>h){c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2-ux*h*0.8,y2-uy*h*0.8); c.stroke();}
+  if(c.setLineDash) c.setLineDash([]);
+  c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-ux*h-uy*h*0.45,y2-uy*h+ux*h*0.45); c.lineTo(x2-ux*h+uy*h*0.45,y2-uy*h-ux*h*0.45); c.closePath(); c.fill(); c.restore();
+}
+function line(c,x1,y1,x2,y2,col,w,dash){c.save();c.strokeStyle=col;c.lineWidth=w||1;if(dash&&c.setLineDash)c.setLineDash(dash);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore();}
+function text(c,s,x,y,col,f,al){c.save();c.fillStyle=col||COL.ink;c.font=f||('15px '+FONT);c.textAlign=al||'left';c.textBaseline='alphabetic';c.fillText(s,x,y);c.restore();}
+function dot(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();}
+// nom de vecteur surmonté d'une flèche : pre + body + indice + suite
+function vname(c,x,y,pre,body,sub,post,col,fs,al){
+  fs=fs||18; var fb='bold '+fs+'px '+FONT, fsb='bold '+Math.round(fs*0.68)+'px '+FONT;
+  c.save(); c.textBaseline='alphabetic';
+  c.font=fb; var wp=c.measureText(pre).width, wb=c.measureText(body).width, wq=c.measureText(post).width;
+  c.font=fsb; var ws=sub?c.measureText(sub).width+1:0;
+  var tot=wp+wb+ws+wq, x0=x; if(al==='center') x0=x-tot/2; else if(al==='right') x0=x-tot;
+  c.fillStyle='rgba(255,255,255,0.85)'; c.fillRect(x0-3,y-fs*1.15,tot+6,fs*1.5);
+  c.fillStyle=col; c.strokeStyle=col; c.font=fb;
+  c.fillText(pre,x0,y); c.fillText(body,x0+wp,y);
+  var ay=y-fs*0.92, a1=x0+wp+1, a2=x0+wp+wb-1;
+  c.lineWidth=1.5; c.beginPath(); c.moveTo(a1,ay); c.lineTo(a2,ay); c.stroke();
+  c.beginPath(); c.moveTo(a2+1,ay); c.lineTo(a2-4,ay-3); c.lineTo(a2-4,ay+3); c.closePath(); c.fill();
+  if(sub){c.font=fsb; c.fillText(sub,x0+wp+wb+1,y+fs*0.28);}
+  c.font=fb; c.fillText(post,x0+wp+wb+ws,y);
+  c.restore();
+}
+// étiquette placée au-delà du point (x,y) dans la direction (dx,dy)
+function vlabel(c,x,y,dx,dy,pre,body,sub,post,col,fs){
+  var n=Math.sqrt(dx*dx+dy*dy)||1; dx/=n; dy/=n;
+  var al=dx>0.35?'left':(dx<-0.35?'right':'center');
+  var yy=dy>0.35?y+fs+8:(dy<-0.35?y-10:y+fs*0.4);
+  vname(c,x+dx*10,yy,pre,body,sub,post,col,fs,al);
+}
+
+// ---------- dessin ----------
+function draw(c,W,H){
+  var L=layout(W,H);
+  c.fillStyle='#fff'; c.fillRect(0,0,W,H);
+  axes(c,L);
+  if($('shC').checked){c.save();c.strokeStyle='#7cb342';c.lineWidth=1.2;if(c.setLineDash)c.setLineDash([5,5]);c.beginPath();c.arc(L.cx,L.cy,L.Rp,0,2*Math.PI);c.stroke();c.restore();}
+  // Soleil (point)
+  dot(c,L.cx,L.cy,7,COL.sun); c.save();c.strokeStyle='#e65100';c.lineWidth=1.5;c.beginPath();c.arc(L.cx,L.cy,7,0,2*Math.PI);c.stroke();c.restore();
+  text(c,'Soleil',L.cx+10,L.cy-10,'#e65100','bold 15px '+FONT);
+  // positions successives
+  var n=Math.min(P.N,Math.floor(t/P.tau+1e-9));
+  if(t>0){
+    var i1=+$('pt').value,i2=+$('pt2').value,h1=$('shA').checked||$('shB').checked||$('shD').checked,h2=$('shA2').checked||$('shB2').checked||$('shD2').checked;
+    for(var j=0;j<=n;j++){
+      var p=pj(j), x=sx(L,p.x), y=sy(L,p.y), hi=(j===i1&&h1)||(j===i2&&h2);
+      dot(c,x,y,hi?5:3.5,hi?COL.hi:COL.pt);
+      var ux=p.x/R, uy=-p.y/R, lx=x+ux*17, ly=y+uy*17+5;
+      text(c,String(j),lx,ly,hi?COL.hi:COL.ink,'bold 13px '+FONT,'center');
+    }
+  }
+  // Terre (point)
+  var e=pos(t), ex=sx(L,e.x), ey=sy(L,e.y);
+  dot(c,ex,ey,6,COL.earth);
+  var tu=-e.x/R, tv=e.y/R; // vers le centre (écran)
+  if(!$('shF').checked){ var lr=tu<-0.3; text(c,'Terre',ex+tu*18+(lr?-6:6),ey+tv*18+5,COL.earth,'bold 14px '+FONT,lr?'right':'left'); }
+  // force du Soleil sur la Terre
+  if($('shF').checked){
+    var lf=F0*L.kF; arrow(c,ex,ey,ex+tu*lf,ey+tv*lf,COL.F,3.5);
+    var mx=ex+tu*lf*0.55, my=ey+tv*lf*0.55, nx=-tv, ny=tu; if(nx<0){nx=-nx;ny=-ny;}
+    vname(c,mx+nx*12,my+ny*12+6,'','F','S/T','',COL.F,18,'left');
+  }
+  // vecteurs
+  vectors(c,L,n);
+  // indications
+  text(c,'Intervalle de temps entre deux points : τ = '+P.td+' jours',14,26,COL.ink,'bold 17px '+FONT);
+  text(c,'Masse de la Terre : '+sci(MT,2)+' kg',14,50,COL.ink,'15px '+FONT);
+  text(c,'Masse du Soleil : '+sci(MS,2)+' kg',14,72,COL.ink,'15px '+FONT);
+  if($('shF').checked) vname(c,14,96,'‖','F','S/T','‖ = '+sci(F0,2)+' N',COL.F,16,'left');
+  // échelles (en haut à droite)
+  var yy=26;
+  if(anyV()){ var u=10000, lb=u*L.kv, x1=W-18-lb;
+    bar(c,x1,yy,lb,COL.v); text(c,'Échelle des vitesses : 1 × 10⁴ m/s',x1-10,yy+5,COL.ink,'15px '+FONT,'right'); yy+=26; }
+  if($('shF').checked){ var uf=1e22, lbf=uf*L.kF, x2=W-18-lbf;
+    bar(c,x2,yy,lbf,COL.F); text(c,'Échelle des forces : 1 × 10²² N',x2-10,yy+5,COL.ink,'15px '+FONT,'right'); }
+}
+function bar(c,x,y,l,col){c.save();c.strokeStyle=col;c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y);c.moveTo(x,y-6);c.lineTo(x,y+6);c.moveTo(x+l,y-6);c.lineTo(x+l,y+6);c.stroke();c.restore();}
+
+function axes(c,L){
+  var u=1e10*L.k, nmax=Math.floor((Math.min(L.cx-12,L.cy-14,L.H-L.cy-10))/u), ext=nmax*u+u*0.6;
+  var exX=Math.min(L.cx-10,L.Rp+80);
+  arrow(c,L.cx-exX,L.cy,L.cx+exX,L.cy,COL.ax,1.5); arrow(c,L.cx,L.cy+ext,L.cx,L.cy-ext,COL.ax,1.5);
+  c.save(); c.strokeStyle=COL.ax;
+  for(var q=-nmax;q<=nmax;q++){ if(!q) continue; var big=q%5===0, h=big?7:4; c.lineWidth=big?1.6:1;
+    c.beginPath(); c.moveTo(L.cx+q*u,L.cy-h); c.lineTo(L.cx+q*u,L.cy+h); c.moveTo(L.cx-h,L.cy-q*u); c.lineTo(L.cx+h,L.cy-q*u); c.stroke();
+    if(big&&Math.abs(q)*u<L.Rp-25){ text(c,fr(q,0),L.cx+q*u,L.cy+22,COL.ax,'12px '+FONT,'center'); text(c,fr(q,0),L.cx-10,L.cy-q*u+4,COL.ax,'12px '+FONT,'right'); } }
+  c.restore();
+  text(c,'O',L.cx-6,L.cy+18,COL.ax,'bold 14px '+FONT,'right');
+  text(c,'x (× 10¹⁰ m)',L.cx+exX-2,L.cy+26,COL.ax,'bold 13px '+FONT,'right');
+  text(c,'y (× 10¹⁰ m)',L.cx-12,L.cy-ext+12,COL.ax,'bold 13px '+FONT,'right');
+}
+
+function vectors(c,L,n){
+  var wait=[];
+  ['','2'].forEach(function(k){
+    var i=+$('pt'+k).value, sA=$('shA'+k).checked, sB=$('shB'+k).checked, sD=$('shD'+k).checked;
+    if(!(sA||sB||sD)) return;
+    if(n<i+1){ wait.push(i+1); return; }
+    onePoint(c,L,i,sA,sB,sD);
+  });
+  if(wait.length) text(c,'Lancer l\'animation : les vecteurs apparaissent une fois le point '+Math.max.apply(null,wait)+' enregistré.',14,L.H-12,COL.mute,'14px '+FONT);
+}
+function onePoint(c,L,i,sA,sB,sD){
+  var va=vj(i-1), vb=vj(i+1), pa=pj(i-1), pb=pj(i+1), pi=pj(i);
+  var k=L.kv;
+  function tip(p,v){return {x:sx(L,p.x)+v.x*k, y:sy(L,p.y)-v.y*k};}
+  if(sA){ var a0x=sx(L,pa.x),a0y=sy(L,pa.y),ta=tip(pa,va); arrow(c,a0x,a0y,ta.x,ta.y,COL.v,3.5);
+    vlabel(c,ta.x,ta.y,va.x+pa.x/R*V0*0.6,-(va.y+pa.y/R*V0*0.6),'‖','v',String(i-1),'‖ = '+kms(nrm(va)),COL.v,16); }
+  if(sB){ var b0x=sx(L,pb.x),b0y=sy(L,pb.y),tb=tip(pb,vb); arrow(c,b0x,b0y,tb.x,tb.y,COL.v,3.5);
+    vlabel(c,tb.x,tb.y,vb.x+pb.x/R*V0*0.6,-(vb.y+pb.y/R*V0*0.6),'‖','v',String(i+1),'‖ = '+kms(nrm(vb)),COL.v,16); }
+  if(sD){
+    var x0=sx(L,pi.x), y0=sy(L,pi.y), bx=x0+vb.x*k, by=y0-vb.y*k, ex=bx-va.x*k, ey=by+va.y*k;
+    var dv={x:vb.x-va.x,y:vb.y-va.y};
+    // construction : v(i+1) reporté en Mi, puis −v(i−1) mis bout à bout
+    arrow(c,x0,y0,bx,by,COL.v,2.5,[7,5]);
+    arrow(c,bx,by,ex,ey,COL.mv,2.5,[7,5]);
+    var ox=pi.x/R, oy=-pi.y/R; // vers l'extérieur (écran)
+    vlabel(c,(x0+bx)/2+ox*6,(y0+by)/2+oy*6,ox,oy,'','v',String(i+1),'',COL.v,15);
+    var mx=(bx+ex)/2, my=(by+ey)/2, qx=-(-va.y), qy=-(va.x); // perpendiculaire à v(i−1)
+    var sgn=((mx-L.cx)*qx+(my-L.cy)*qy)>0?1:-1;
+    vlabel(c,mx+sgn*qx/V0*8,my+sgn*qy/V0*8,sgn*qx,sgn*qy,'−','v',String(i-1),'',COL.mv,15);
+    arrow(c,x0,y0,ex,ey,COL.dv,4);
+    // étiquette de Δv : au-delà de sa pointe (vers le Soleil)
+    var ddx=ex-x0, ddy=ey-y0, dl=Math.sqrt(ddx*ddx+ddy*ddy)||1, px=ddx/dl, py=ddy/dl;
+    var al=px>0.35?'left':(px<-0.35?'right':'center'), lx2=ex+px*12;
+    var yb=py>0.35?ey+26:(py<-0.35?ey-36:ey+4);
+    var segs=[['Δ','v',String(i),' = ',COL.dv],['','v',String(i+1),' − ',COL.v],['','v',String(i-1),'',COL.mv]];
+    vexpr(c,lx2,yb,segs,16,al);
+    vexpr(c,lx2,yb+24,[['‖Δ','v',String(i),'‖ = '+kms(nrm(dv)),COL.dv]],16,al);
+  }
+}
+// suite de noms de vecteurs sur une ligne : segs = [[pre,body,sub,post,couleur],…]
+function vexpr(c,x,y,segs,fs,al){
+  var ws=segs.map(function(g){return vwidth(c,g[0],g[1],g[2],g[3],fs);}), tot=ws.reduce(function(a,b){return a+b;},0);
+  var x0=al==='center'?x-tot/2:(al==='right'?x-tot:x);
+  segs.forEach(function(g,q){vname(c,x0,y,g[0],g[1],g[2],g[3],g[4],fs,'left'); x0+=ws[q];});
+}
+function vwidth(c,pre,body,sub,post,fs){c.save();c.font='bold '+fs+'px '+FONT;var w=c.measureText(pre+body+post).width;c.font='bold '+Math.round(fs*0.68)+'px '+FONT;if(sub)w+=c.measureText(sub).width+1;c.restore();return w;}
+
+// ---------- affichage écran ----------
+var cv=$('cv'), ctx=cv.getContext('2d'), W=0, H=0, dpr=1;
+function fit(){var r=cv.getBoundingClientRect(); dpr=window.devicePixelRatio||1; W=Math.max(320,r.width); H=Math.max(240,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);}
+function render(){try{ctx.setTransform(dpr,0,0,dpr,0,0); draw(ctx,W,H);}catch(e){}}
+function loop(ts){
+  if(!playing) return;
+  var dt=last?(ts-last)/1000:0; last=ts; if(dt>0.1) dt=0.1;
+  t+=dt*(+$('slow').value)*TP/TURN; if(t>=TP){t=TP; playing=false;}
+  render(); if(playing) requestAnimationFrame(loop);
+}
+$('go').onclick=function(){ if(t>=TP) t=0; playing=true; last=0; requestAnimationFrame(loop); };
+$('pause').onclick=function(){ playing=false; };
+$('raz').onclick=function(){ playing=false; t=0; render(); };
+$('tau').onchange=function(){ playing=false; t=0; readP(); render(); };
+$('pt').onchange=$('pt2').onchange=function(){labels(); render();};
+['shC','shF','shA','shB','shD','shA2','shB2','shD2'].forEach(function(id){$(id).onchange=render;});
+window.addEventListener('resize',function(){fit(); render();});
+
+// ---------- export PNG : A4 paysage, marges 1 cm → 27,7 cm × 19,0 cm à 300 ppp ----------
+var dlc=null;
+try{ if(window.claude&&window.claude.use) window.claude.use('downloads').then(function(d){dlc=d;},function(){}); }catch(e){}
+$('exp').onclick=function(){
+  try{
+    var EW=1385, EH=950, sc=3272/EW, oc=document.createElement('canvas');
+    oc.width=Math.round(EW*sc); oc.height=Math.round(EH*sc);
+    var c=oc.getContext('2d'); c.setTransform(sc,0,0,sc,0,0); draw(c,EW,EH);
+    var url=oc.toDataURL('image/png'), fn='terre-soleil-tau'+P.td+'j.png';
+    function show(){ $('ovimg').src=url; $('ov').style.display='flex'; }
+    if(dlc){ oc.toBlob(function(b){ dlc.save({filename:fn,data:b}).catch(function(e){ if(!e||e.code!=='declined') show(); }); },'image/png'); }
+    else{ var a=document.createElement('a'); a.href=url; a.download=fn; document.body.appendChild(a); a.click(); document.body.removeChild(a); show(); }
+  }catch(e){ $('msg').textContent='Export impossible sur ce navigateur.'; }
+};
+$('ovclose').onclick=function(){ $('ov').style.display='none'; };
+
+readP(); fit(); render();
+})();
+</script>
+</body>
+</html>
