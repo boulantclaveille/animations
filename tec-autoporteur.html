@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Théorème de l'énergie cinétique : mobile autoporteur</title>
-<meta name="claude:search" content="Animation interactive de physique sur fond blanc : théorème de l'énergie cinétique avec un mobile autoporteur tiré sur une table horizontale par une masse via une poulie. Tableau des vitesses et énergies cinétiques de chaque point, choix de deux points A et B, calcul de la variation d'énergie cinétique et des travaux du poids, de la réaction et de la force de traction.">
+<meta name="claude:search" content="Animation interactive de physique sur fond blanc : théorème de l'énergie cinétique avec un mobile autoporteur tiré sur une table horizontale par une masse via une poulie. Tableau des dates, positions et vitesses de chaque point, export des mesures en CSV, choix de deux points A et B, calcul de la variation d'énergie cinétique et des travaux du poids, de la réaction et de la force de traction.">
 <style>
 :root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--F:#c2185b;--P:#6a1b9a;--R:#00838f;--v:#0a5fc6;--hi:#c62828;--ec:#2e7d32}
 *{box-sizing:border-box;min-width:0}
@@ -38,21 +38,20 @@ td{padding:2px 5px;text-align:right;border-bottom:1px solid #eef1f5;white-space:
 td:first-child,th:first-child{text-align:center}
 tr.hA td,tr.hB td{background:#fdecea;color:var(--hi);font-weight:700}
 tr.cur td{background:#eef4ff}
-td.ec{color:var(--ec)}
 .bil{margin:0 10px 6px;border:1px solid #cfd6e0;border-radius:10px;padding:5px 10px;font-size:16px;line-height:1.75}
 .bil .l{display:block}
 .bil .mute{color:var(--mute);font-size:14px}
 .bil .eq{display:inline-block;margin-top:2px;padding:1px 10px;border:2px solid var(--ink);border-radius:8px;font-size:18px;font-weight:700}
 .cP{color:var(--P)}.cR{color:var(--R)}.cF{color:var(--F)}.cE{color:var(--ec)}.cV{color:var(--v)}
 #ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,26,34,.75);z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
-#ov img{max-width:94vw;max-height:78vh;background:#fff;border-radius:6px}
+#ov textarea{width:min(520px,92vw);height:60vh;font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;padding:8px}
 #ov p{color:#fff;margin:0;text-align:center}
 @media(min-width:800px){
  body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
  body>*{flex:none}
  .main{flex:1 1 0;flex-direction:row;min-height:240px}
  .scene{flex:1 1 0;min-height:240px}.scene::before{display:none}
- .side{flex:none;width:330px;max-height:none}
+ .side{flex:none;width:280px;max-height:none}
 }
 </style>
 </head>
@@ -63,7 +62,7 @@ td.ec{color:var(--ec)}
   <button id="pause">Pause</button>
   <button id="raz">Recommencer</button>
   <label class="ck"><select title="Vitesse de lecture" id="slow"><option value="1" selected>vitesse normale</option><option value="0.5">ralenti × 1/2</option><option value="0.25">ralenti × 1/4</option><option value="0.1">ralenti × 1/10</option></select></label>
-  <button class="ex" id="exp">Export</button>
+  <button class="ex" id="exp" title="Exporter les dates et positions (fichier CSV pour tableur)">Export t, x</button>
   <span class="sep"></span>
   <label class="ck" title="Masse du mobile">M = <input type="number" id="M" value="185" min="20" max="5000" step="1" inputmode="decimal"> g</label>
   <label class="ck" title="Masse tractante">m = <select id="m"></select></label>
@@ -80,7 +79,7 @@ td.ec{color:var(--ec)}
   <label class="ck">Point <b style="color:var(--hi)">B</b> : <select id="pt2"></select></label>
   <label class="ck"><input type="checkbox" id="shB" checked> <b class="cV"><span class="vec">v</span><sub>B</sub></b></label>
   <span class="sep"></span>
-  <label class="ck"><input type="checkbox" id="shBil" checked> <b>Bilan énergétique</b></label>
+  <label class="ck"><input type="checkbox" id="shBil"> <b>Bilan énergétique</b></label>
   <details><summary>Rappel de cours</summary>Système : le mobile autoporteur de masse M (frottements négligés) sur une table horizontale, tiré par un fil passant sur une poulie et relié à une masse m. Il est soumis à son poids <span class="vec">P</span>, à la réaction du support <span class="vec">R</span> et à la force de traction <span class="vec">F</span> du fil. Tant que la masse m descend (60 premiers cm), F = M·a avec a = <span class="fr"><span>m·g</span><span>M + m</span></span>, constante ; ensuite la masse m repose sur le sol et F = 0. Vitesse au point M<sub>j</sub> : ‖<span class="vec">v</span><sub>j</sub>‖ = <span class="fr"><span>M<sub>j−1</sub>M<sub>j+1</sub></span><span>2τ</span></span>. Énergie cinétique : E<sub>c</sub> = <span class="fr"><span>1</span><span>2</span></span> M ‖<span class="vec">v</span>‖². Travail d'une force constante sur un déplacement AB : W<sub>AB</sub>(<span class="vec">F</span>) = <span class="vec">F</span> · <span class="vec">AB</span> = F × AB × cos α ; si <span class="vec">F</span> est parallèle au déplacement et de même sens, W<sub>AB</sub>(<span class="vec">F</span>) = F × AB ; si elle est perpendiculaire, son travail est nul. Théorème de l'énergie cinétique : ΔE<sub>c</sub> = E<sub>c</sub>(B) − E<sub>c</sub>(A) = ΣW<sub>AB</sub>(<span class="vec">F</span><sub>ext</sub>). Les forces sont à une même échelle ; l'échelle des vitesses est indiquée en haut à droite ; la règle du bas est graduée en cm.</details>
 </div>
 <div class="main">
@@ -90,12 +89,12 @@ td.ec{color:var(--ec)}
   </div>
   <div class="side">
     <h3>Tableau des mesures</h3>
-    <div class="tw" id="tw"><table><thead><tr><th>Point</th><th>t (s)</th><th>x (cm)</th><th>‖<span class="vec">v</span>‖ (m/s)</th><th>E<sub>c</sub> (J)</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="tw" id="tw"><table><thead><tr><th>Point</th><th>t (s)</th><th>x (cm)</th><th>‖<span class="vec">v</span>‖ (m/s)</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
 </div>
 <div class="bil" id="bil"></div>
 <noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
-<div id="ov"><img id="ovimg" alt="Image exportée"><p>Si le téléchargement n'a pas démarré : clic droit (ou appui long) sur l'image → « Enregistrer l'image ».</p><button id="ovclose">Fermer</button></div>
+<div id="ov"><p>Mesures du mouvement (séparateur « ; », virgule décimale) : si le fichier ne s'est pas téléchargé, copiez ce texte et collez-le dans un tableur.</p><textarea id="ovtxt" readonly></textarea><div><button id="ovcopy">Copier</button> <button id="ovclose">Fermer</button></div></div>
 <script>
 (function(){
 document.getElementById('nojs').style.display='none';
@@ -126,7 +125,6 @@ function readP(keep){
 function X(t){if(t<=0)return 0;if(t<=P.t1)return 0.5*P.a*t*t;return D1+P.v1*(t-P.t1);}
 function xj(j){return X(j*P.tau);}
 function vj(j){return (xj(j+1)-xj(j-1))/(2*P.tau);}
-function ecj(j){var v=vj(j);return 0.5*P.M*v*v;}
 function fillSel(s,keep,def){var old=+s.value; s.innerHTML='';
   for(var i=1;i<=P.N-1;i++){var o=document.createElement('option');o.value=i;o.text=i;s.appendChild(o);}
   s.value=(keep&&old>=1&&old<=P.N-1)?old:def;}
@@ -325,7 +323,7 @@ function table(n){
     var cls=(j===s.a)?(s.sw?'hB':'hA'):(j===s.b)?(s.sw?'hA':'hB'):'';
     var tag=(j===s.a)?(s.sw?' (B)':' (A)'):(j===s.b)?(s.sw?' (A)':' (B)'):'';
     var ok=j>=1&&j<=P.N-1&&n>=j+1;
-    h+='<tr class="'+cls+'"><td>'+j+tag+'</td><td>'+fr(j*P.tau,2)+'</td><td>'+fr(xj(j)*100,1)+'</td><td>'+(ok?fr(vj(j),3):'—')+'</td><td class="ec">'+(ok?f3(ecj(j)):'—')+'</td></tr>';
+    h+='<tr class="'+cls+'"><td>'+j+tag+'</td><td>'+fr(j*P.tau,2)+'</td><td>'+fr(xj(j)*100,1)+'</td><td>'+(ok?fr(vj(j),3):'—')+'</td></tr>';
   }
   $('tb').innerHTML=h;
 }
@@ -388,22 +386,25 @@ $('pt').onchange=$('pt2').onchange=render;
 ['shP','shR','shF','shA','shB','shBil'].forEach(function(id){$(id).onchange=render;});
 window.addEventListener('resize',render);
 
-// ---------- export PNG : A4 paysage, marges 1 cm → 27,7 cm × 19,0 cm à 300 ppp ----------
+// ---------- export des mesures : dates et positions de tous les points (CSV) ----------
+function csv(){
+  var L=['Mobile autoporteur : M = '+fmtg(P.Mg)+' g, m = '+P.mg+' g, τ = '+Math.round(P.tau*1000)+' ms','Point;t (s);x (m)'];
+  for(var j=0;j<=P.N;j++) L.push(j+';'+fr(j*P.tau,3)+';'+fr(xj(j),4));
+  return L.join('\r\n')+'\r\n';
+}
 $('exp').onclick=function(){
+  var txt=csv(), fn='tec-autoporteur-mesures.csv';
+  function show(){ $('ovtxt').value=txt; $('ov').style.display='flex'; }
   try{
-    var EW=1385, EH=950, sc=3272/EW, oc=document.createElement('canvas');
-    oc.width=Math.round(EW*sc); oc.height=Math.round(EH*sc);
-    var c=oc.getContext('2d'); c.setTransform(sc,0,0,sc,0,0); draw(c,EW,EH,true);
-    var url=oc.toDataURL('image/png'), fn='tec-autoporteur.png';
-    function show(){ $('ovimg').src=url; $('ov').style.display='flex'; }
-    if(dlc){
-      oc.toBlob(function(b){ dlc.save({filename:fn,data:b}).catch(function(e){ if(!e||e.code!=='declined') show(); }); },'image/png');
-    }else{
-      var a=document.createElement('a'); a.href=url; a.download=fn; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      show();
+    var b=new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'});
+    if(dlc){ dlc.save({filename:fn,data:b}).catch(function(e){ if(!e||e.code!=='declined') show(); }); }
+    else{
+      var url=URL.createObjectURL(b), a=document.createElement('a'); a.href=url; a.download=fn; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(url);},4000); show();
     }
-  }catch(e){ $('msg').textContent='Export impossible sur ce navigateur.'; }
+  }catch(e){ show(); }
 };
+$('ovcopy').onclick=function(){ var t=$('ovtxt'); try{ navigator.clipboard.writeText(t.value).catch(function(){t.select();}); }catch(e){ t.select(); try{document.execCommand('copy');}catch(e2){} } };
 var dlc=null;
 try{ if(window.claude&&window.claude.use) window.claude.use('downloads').then(function(d){dlc=d;},function(){}); }catch(e){}
 $('ovclose').onclick=function(){ $('ov').style.display='none'; };
