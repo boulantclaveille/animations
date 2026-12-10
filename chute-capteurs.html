@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chute d'une bille : deux capteurs de vitesse</title>
+<meta name="claude:search" content="Animation de physique pour le lycée : une bille lâchée sans vitesse initiale du haut d une règle verticale passe devant deux capteurs de vitesse A et B dont on règle l altitude. Tableau de mesures zA, zB, vA, vB rempli essai après essai. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--P:#c2185b;--V:#1565c0;--A:#00838f;--B:#ef6c00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:3px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pm{min-width:34px;padding:0 6px;font-size:18px;line-height:1}
+button:disabled{opacity:.45;cursor:default}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sl span{font-weight:700}.sl input{width:130px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:58px}
+.vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px}
+.tabs{padding:2px 10px 4px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{border:1.5px solid #8a94a3;padding:2px 4px;text-align:center;font-size:18px;height:33px}
+th.h{width:150px;text-align:left;background:#f3f5f8;font-size:17px}
+thead th{background:#f3f5f8;font-size:13px;height:auto;font-weight:600;color:var(--mute)}
+td.new{background:#fff3c4;transition:background 1.5s}
+.cA{color:var(--A);font-weight:700}.cB{color:var(--B);font-weight:700}
+.main{flex:1 1 0;display:flex;margin:0 10px 4px;min-height:240px}
+.scene{position:relative;flex:1 1 0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden;touch-action:none}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.msg{font-weight:700;color:#b71c1c}
+details{font-size:14px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+details p{margin:3px 0}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+@media(max-width:800px){body{height:auto;overflow:auto}.scene{flex:none;height:62vh;min-height:320px}th.h{width:90px;font-size:13px}th,td{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Chute d'une bille : deux capteurs de vitesse</strong>
+  <button class="go" id="go">Lâcher la bille</button>
+  <button id="pa" disabled>Pause</button>
+  <button id="up">Remonter</button>
+  <button id="clr">Vider le tableau</button>
+  <label class="ck">Ralenti <select id="slow"><option value="1">× 1</option><option value="0.5">× 1/2</option><option value="0.2" selected>× 1/5</option><option value="0.1">× 1/10</option></select></label>
+  <span id="msg" class="msg"></span>
+</div>
+<div class="bar">
+  <span class="sl"><span style="color:var(--A)">z<sub>A</sub></span><button class="pm" id="aM">−</button><input type="range" id="zA" min="0" max="1.5" step="0.1" value="1.2"><button class="pm" id="aP">+</button><output id="ozA"></output></span>
+  <span class="sl"><span style="color:var(--B)">z<sub>B</sub></span><button class="pm" id="bM">−</button><input type="range" id="zB" min="0" max="1.5" step="0.1" value="0.4"><button class="pm" id="bP">+</button><output id="ozB"></output></span>
+  <label class="sl"><span>m</span><input type="range" id="m" min="10" max="500" step="10" value="100" style="width:100px"><output id="om"></output></label>
+  <label class="ck"><input type="checkbox" id="cP" checked> <b style="color:var(--P)">Poids <span class="vec">P</span></b></label>
+  <label class="ck"><input type="checkbox" id="cV" checked> <b style="color:var(--V)">Vitesse <span class="vec">v</span></b></label>
+  <label class="ck"><input type="checkbox" id="cTr"> Positions successives</label>
+</div>
+<div class="tabs">
+  <table id="t">
+    <thead><tr id="hd"><th class="h" style="background:#fff;border-color:transparent transparent #8a94a3 transparent"></th></tr></thead>
+    <tbody>
+      <tr id="rA"><th class="h cA">z<sub>A</sub> (m)</th></tr>
+      <tr id="rB"><th class="h cB">z<sub>B</sub> (m)</th></tr>
+      <tr id="rvA"><th class="h cA">‖<span class="vec">v</span><sub>A</sub>‖ (m/s)</th></tr>
+      <tr id="rvB"><th class="h cB">‖<span class="vec">v</span><sub>B</sub>‖ (m/s)</th></tr>
+    </tbody>
+  </table>
+</div>
+<div class="main">
+  <div class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="nojs" id="nojs">Le JavaScript ne s'exécute pas ici.<br>Ouvrez ce lien dans Safari ou Chrome.</div>
+    <noscript><div class="nojs">Le JavaScript est désactivé : ouvrez ce lien dans Safari ou Chrome.</div></noscript>
+  </div>
+</div>
+<details>
+  <summary>Rappel de cours</summary>
+  <p>La bille est lâchée sans vitesse initiale du haut de la règle : z<sub>départ</sub> = 1,6 m (z repéré au bas de la bille, z = 0 m au sol). g = 9,81 N/kg, chute sans frottement.</p>
+  <p>Chaque capteur indique la valeur de la vitesse quand le bas de la bille passe à son altitude. On doit avoir z<sub>A</sub> ≥ z<sub>B</sub> (A au-dessus de B ou au même niveau), entre 0 et 1,5 m, par pas de 0,1 m.</p>
+  <p>Théorème de l'énergie cinétique entre A et B : <span class="frac"><span>1</span><span>2</span></span> m ‖<span class="vec">v</span><sub>B</sub>‖<sup>2</sup> − <span class="frac"><span>1</span><span>2</span></span> m ‖<span class="vec">v</span><sub>A</sub>‖<sup>2</sup> = m × g × (z<sub>A</sub> − z<sub>B</sub>), donc ‖<span class="vec">v</span><sub>B</sub>‖<sup>2</sup> − ‖<span class="vec">v</span><sub>A</sub>‖<sup>2</sup> = 2 g (z<sub>A</sub> − z<sub>B</sub>), indépendant de la masse.</p>
+  <p>Échelle : flèche du poids proportionnelle à m, flèche vitesse proportionnelle à ‖<span class="vec">v</span>‖. On peut aussi faire glisser un capteur directement sur le dessin.</p>
+</details>
+<script>
+(function(){
+document.getElementById('nojs').style.display='none';
+var g=9.81, Z0=1.6, ZMAX=1.5, N=10;
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'), ctx=cv.getContext('2d'), scene=$('scene');
+var W=0,H=0,dpr=1;
+var st={z:Z0,v:0,t:0,falling:false,paused:false,landed:false,passA:false,passB:false,trail:[],lastTr:-1,drag:null};
+var data=[];
+var COL={A:'#00838f',B:'#ef6c00'};
+function fr(x,d){return x.toFixed(d).replace('.',',')}
+function mass(){return +$('m').value/1000}
+function zA(){return Math.round(+$('zA').value*10)/10}
+function zB(){return Math.round(+$('zB').value*10)/10}
+function vAt(z){return Math.sqrt(2*g*(Z0-z))}
+
+/* ---------- tableau ---------- */
+function buildTable(){
+  var hr=$('hd');
+  while(hr.children.length>1)hr.removeChild(hr.lastChild);
+  ['rA','rB','rvA','rvB'].forEach(function(id){var r=$(id);while(r.children.length>1)r.removeChild(r.lastChild)});
+  for(var i=0;i<N;i++){
+    var d=data[i], th=document.createElement('th');
+    th.innerHTML='Mesure '+(i+1)+(d?'<br>m = '+d.mg+' g':'');
+    hr.appendChild(th);
+    var vals=d?[fr(d.a,1),fr(d.b,1),fr(d.va,2),fr(d.vb,2)]:['','','',''];
+    ['rA','rB','rvA','rvB'].forEach(function(id,k){
+      var c=document.createElement('td');c.className=k%2?'cB':'cA';c.textContent=vals[k];
+      if(d&&d.fresh)c.classList.add('new');$(id).appendChild(c);
+    });
+  }
+  setTimeout(function(){var l=document.querySelectorAll('td.new');for(var j=0;j<l.length;j++)l[j].classList.remove('new')},1600);
+  data.forEach(function(d){d.fresh=false});
+}
+function record(){
+  if(data.length>=N){$('msg').textContent='Tableau plein : cliquez sur « Vider le tableau ».';return}
+  data.push({a:zA(),b:zB(),va:vAt(zA()),vb:vAt(zB()),mg:+$('m').value,fresh:true});
+  buildTable();
+  if(data.length>=N)$('msg').textContent='Tableau plein.';
+}
+
+/* ---------- géométrie ---------- */
+var L={};
+function layout(){
+  var r=scene.getBoundingClientRect();
+  dpr=window.devicePixelRatio||1;W=Math.max(200,r.width);H=Math.max(200,r.height);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  L.ground=H-30;
+  L.R=Math.max(8,Math.min(16,H*0.022));
+  L.top=2*L.R+30;
+  L.k=(L.ground-L.top)/1.6;
+  L.rx=Math.max(60,W*0.30-60);
+  L.bx=L.rx+200;
+  draw();
+}
+function yOf(z){return L.ground-z*L.k}
+function zOf(y){return (L.ground-y)/L.k}
+
+/* ---------- dessin ---------- */
+function arrow(x1,y1,x2,y2,col,lw){
+  var a=Math.atan2(y2-y1,x2-x1),h=Math.max(10,lw*3.5);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-h*0.8*Math.cos(a),y2-h*0.8*Math.sin(a));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-0.4),y2-h*Math.sin(a-0.4));ctx.lineTo(x2-h*Math.cos(a+0.4),y2-h*Math.sin(a+0.4));ctx.closePath();ctx.fill();
+}
+function label(t,x,y,col,font,al){ctx.fillStyle=col;ctx.font=font;ctx.textAlign=al||'left';ctx.fillText(t,x,y)}
+function vecLabel(t,x,y,col,px){
+  var font='700 '+px+'px system-ui,Arial';ctx.font=font;var w=ctx.measureText(t).width;label(t,x,y,col,font);
+  ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y-px*0.85);ctx.lineTo(x+w,y-px*0.85);ctx.stroke();
+}
+function sensor(name,z,passed,above){
+  var cx=L.bx, y=yOf(z), c=COL[name], R=L.R, off=(name==='A')?0:6;
+  // fourche optique : deux montants de part et d'autre de la trajectoire
+  ctx.fillStyle=c;
+  ctx.fillRect(cx-R-26-off,y-11,14,22);ctx.fillRect(cx+R+12+off,y-11,14,22);
+  ctx.fillRect(cx+R+26+off,y-3,40,6);
+  ctx.strokeStyle='#e53935';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(cx-R-12-off,y);ctx.lineTo(cx+R+12+off,y);ctx.stroke();ctx.setLineDash([]);
+  label(name,cx-R-34-off,y+7,c,'800 20px system-ui,Arial','right');
+  // afficheur : A au-dessus de son niveau, B en dessous
+  var ax=cx+R+66+off, ay=above?y-36:y+4, bw=Math.min(230,W-ax-10);
+  ctx.fillStyle='#263238';ctx.fillRect(ax,ay,bw,32);
+  ctx.strokeStyle=c;ctx.lineWidth=3;ctx.strokeRect(ax,ay,bw,32);
+  ctx.fillStyle='#b9f6ca';ctx.font='700 18px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='left';
+  ctx.fillText('v'+name+' = '+(passed?fr(vAt(z),2):'--,--')+' m/s',ax+8,ay+22);
+  label('z'+name+' = '+fr(z,1)+' m',cx-R-34-off-24,y+(above?-12:24),c,'700 14px system-ui,Arial','right');
+}
+function draw(){try{
+  ctx.clearRect(0,0,W,H);
+  var m=mass(), P=m*g, z=st.z, v=st.v, a=zA(), b=zB();
+  // sol
+  ctx.fillStyle='#eceff3';ctx.fillRect(0,L.ground,W,H-L.ground);
+  ctx.strokeStyle='#5b6574';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,L.ground);ctx.lineTo(W,L.ground);ctx.stroke();
+  for(var hx=0;hx<W;hx+=14){ctx.beginPath();ctx.moveTo(hx,L.ground+2);ctx.lineTo(hx-8,L.ground+12);ctx.lineWidth=1;ctx.stroke()}
+  // règle
+  var rx=L.rx, rw=34;
+  ctx.fillStyle='#fdf6e3';ctx.fillRect(rx,yOf(1.6),rw,L.ground-yOf(1.6));
+  ctx.strokeStyle='#7a6a3a';ctx.lineWidth=1.5;ctx.strokeRect(rx,yOf(1.6),rw,L.ground-yOf(1.6));
+  for(var i=0;i<=160;i++){
+    var y=yOf(i/100),big=i%10===0,mid=i%5===0;
+    ctx.strokeStyle='#3b3320';ctx.lineWidth=big?1.8:1;
+    ctx.beginPath();ctx.moveTo(rx+rw,y);ctx.lineTo(rx+rw-(big?16:mid?10:5),y);ctx.stroke();
+    if(big){label(fr(i/100,1),rx-6,y+5,'#141a22','600 15px system-ui,Arial','right')}
+  }
+  label('z (m)',rx-40,yOf(1.6)-10,'#141a22','700 14px system-ui,Arial','center');
+  // pointillés des niveaux des capteurs jusqu'à la règle
+  [[a,COL.A],[b,COL.B]].forEach(function(s){ctx.setLineDash([6,5]);ctx.strokeStyle=s[1];ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.moveTo(rx+rw,yOf(s[0]));ctx.lineTo(L.bx-L.R-40,yOf(s[0]));ctx.stroke();ctx.setLineDash([])});
+  // capteurs
+  sensor('B',b,st.passB,false);
+  sensor('A',a,st.passA,true);
+  // positions successives
+  var cx=L.bx;
+  if($('cTr').checked){st.trail.forEach(function(p){ctx.strokeStyle='#90a4ae';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,yOf(p)-L.R,L.R,0,6.3);ctx.stroke()})}
+  // bille (le bas de la bille est à l'altitude z)
+  var by=yOf(z)-L.R;
+  var grd=ctx.createRadialGradient(cx-L.R*0.35,by-L.R*0.35,L.R*0.15,cx,by,L.R);
+  grd.addColorStop(0,'#ffffff');grd.addColorStop(1,'#546e7a');
+  ctx.fillStyle=grd;ctx.beginPath();ctx.arc(cx,by,L.R,0,6.3);ctx.fill();
+  ctx.strokeStyle='#263238';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(cx,by,2.2,0,6.3);ctx.fill();
+  if(!st.falling&&!st.landed)label('départ : z = 1,6 m',cx+L.R+12,by+5,'#2a6fdb','700 15px system-ui,Arial');
+  // vecteurs
+  if($('cP').checked){var lp=Math.max(14,P/4.905*L.k*0.4); arrow(cx,by,cx,by+lp,'#c2185b',3);
+    vecLabel('P',cx+8,by+lp+2,'#c2185b',17);}
+  if($('cV').checked&&st.falling&&v>0.01){var lv=v/5.6*L.k*0.45; arrow(cx-L.R-6,by,cx-L.R-6,by+lv,'#1565c0',3);
+    vecLabel('v',cx-L.R-24,by+lv-4,'#1565c0',17);}
+  if(st.falling)label('z = '+fr(Math.max(0,z),2)+' m',cx-L.R-14,by-L.R-6,'#141a22','600 14px system-ui,Arial','right');
+}catch(e){}}
+
+/* ---------- animation ---------- */
+var last=0;
+function tick(ts){
+  if(!st.falling||st.paused){last=0;return}
+  if(!last)last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000)*(+$('slow').value);last=ts;
+  st.t+=dt; st.z=Z0-0.5*g*st.t*st.t; st.v=g*st.t;
+  var n=Math.floor(st.t/0.05); if(n>st.lastTr){st.lastTr=n;st.trail.push(st.z)}
+  if(st.z<=zA()+1e-9)st.passA=true;
+  if(st.z<=zB()+1e-9)st.passB=true;
+  if(st.z<=0){st.z=0;st.v=vAt(0);st.falling=false;st.landed=true;st.passA=st.passB=true;record();draw();setBtns();return}
+  draw();requestAnimationFrame(tick);
+}
+function drop(){if(st.falling||st.landed)return;st.t=0;st.v=0;st.trail=[];st.lastTr=-1;st.passA=st.passB=false;st.falling=true;st.paused=false;setBtns();requestAnimationFrame(tick)}
+function pause(){if(!st.falling)return;st.paused=!st.paused;$('pa').textContent=st.paused?'Reprendre':'Pause';if(!st.paused)requestAnimationFrame(tick)}
+function up(){st.falling=false;st.paused=false;st.landed=false;st.z=Z0;st.v=0;st.t=0;st.trail=[];st.passA=st.passB=false;$('pa').textContent='Pause';draw();setBtns()}
+function setBtns(){var f=st.falling;$('go').disabled=f||st.landed;$('pa').disabled=!f;
+  ['m','zA','zB','aM','aP','bM','bP'].forEach(function(id){$(id).disabled=f})}
+
+/* ---------- capteurs : contrainte zA ≥ zB ---------- */
+function setA(v){v=Math.round(Math.min(ZMAX,Math.max(0,v))*10)/10;if(v<zB())v=zB();$('zA').value=v;sensorsChanged()}
+function setB(v){v=Math.round(Math.min(ZMAX,Math.max(0,v))*10)/10;if(v>zA())v=zA();$('zB').value=v;sensorsChanged()}
+function sensorsChanged(){
+  $('ozA').textContent=fr(zA(),1)+' m';$('ozB').textContent=fr(zB(),1)+' m';
+  if(st.landed){st.landed=false;st.z=Z0;st.v=0;st.trail=[];st.passA=st.passB=false;setBtns()}
+  draw();
+}
+$('zA').addEventListener('input',function(){setA(+this.value)});
+$('zB').addEventListener('input',function(){setB(+this.value)});
+$('aM').addEventListener('click',function(){setA(zA()-0.1)});
+$('aP').addEventListener('click',function(){setA(zA()+0.1)});
+$('bM').addEventListener('click',function(){setB(zB()-0.1)});
+$('bP').addEventListener('click',function(){setB(zB()+0.1)});
+
+/* glisser un capteur sur le dessin */
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+cv.addEventListener('pointerdown',function(e){
+  if(st.falling)return;var p=pos(e);
+  if(Math.abs(p.x-L.bx)>L.R+110)return;
+  var dA=Math.abs(p.y-yOf(zA())), dB=Math.abs(p.y-yOf(zB()));
+  if(Math.min(dA,dB)>22)return;
+  // à égalité : vers le haut on prend A, vers le bas B (décidé au premier mouvement)
+  st.drag=(dA<dB)?'A':(dB<dA)?'B':'AB';st.dragY=p.y;
+  try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
+});
+cv.addEventListener('pointermove',function(e){
+  if(!st.drag)return;var p=pos(e);
+  if(st.drag==='AB'){if(Math.abs(p.y-st.dragY)<4)return;st.drag=p.y<st.dragY?'A':'B'}
+  var z=Math.round(zOf(p.y)*10)/10;
+  if(st.drag==='A')setA(z);else setB(z);e.preventDefault();
+});
+function endDrag(){st.drag=null}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+
+/* ---------- réglages ---------- */
+function upd(){$('om').textContent=$('m').value+' g';draw()}
+$('m').addEventListener('input',upd);
+$('go').addEventListener('click',drop);
+$('pa').addEventListener('click',pause);
+$('up').addEventListener('click',up);
+$('clr').addEventListener('click',function(){data=[];$('msg').textContent='';buildTable()});
+['cP','cV','cTr'].forEach(function(id){$(id).addEventListener('change',draw)});
+window.addEventListener('resize',layout);
+buildTable();upd();sensorsChanged();layout();setBtns();
+})();
+</script>
+</body>
+</html>
