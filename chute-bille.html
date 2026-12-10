@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chute d'une bille : énergies potentielle et cinétique</title>
+<meta name="claude:search" content="Animation de physique pour le lycée : une bille lâchée sans vitesse initiale depuis une hauteur réglable le long d une règle verticale tombe sur un capteur de vitesse. Bargraphes de l énergie potentielle et de l énergie cinétique, tableaux de mesures remplis essai après essai. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--P:#c2185b;--V:#1565c0;--Ep:#e65100;--Ec:#2e7d32;--Em:#6a1b9a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:3px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:150px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:62px}
+.vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px}
+.tabs{padding:2px 10px 4px;display:flex;flex-direction:column;gap:4px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+th,td{border:1.5px solid #8a94a3;padding:3px 4px;text-align:center;font-size:17px;height:34px}
+th.h{width:250px;text-align:left;background:#f3f5f8;font-size:15px}
+thead th{background:#f3f5f8;font-size:13px;height:auto;font-weight:600;color:var(--mute)}
+td.new{background:#fff3c4;transition:background 1.5s}
+td.ep{color:var(--Ep);font-weight:700}td.v{color:var(--V);font-weight:700}td.z{font-weight:700}
+.main{flex:1 1 0;display:flex;margin:0 10px 4px;min-height:240px}
+.scene{position:relative;flex:1 1 0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden;touch-action:none}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.msg{font-weight:700;color:#b71c1c}
+details{font-size:14px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+details p{margin:3px 0}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+@media(max-width:800px){body{height:auto;overflow:auto}.scene{flex:none;height:62vh;min-height:320px}th.h{width:130px}th,td{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Chute d'une bille : E<sub>p</sub> et E<sub>c</sub></strong>
+  <button class="go" id="go">Lâcher la bille</button>
+  <button id="up">Remonter</button>
+  <button id="clr">Vider les tableaux</button>
+  <label class="ck">Ralenti <select id="slow"><option value="1">× 1</option><option value="0.5">× 1/2</option><option value="0.2" selected>× 1/5</option><option value="0.1">× 1/10</option></select></label>
+  <label class="sl"><span>Masse m</span><input type="range" id="m" min="10" max="500" step="10" value="100"><output id="om"></output></label>
+  <span id="oP" style="color:var(--P);font-weight:700"></span>
+</div>
+<div class="bar">
+  <label class="ck"><input type="checkbox" id="cP" checked> <b style="color:var(--P)">Poids <span class="vec">P</span></b></label>
+  <label class="ck"><input type="checkbox" id="cV" checked> <b style="color:var(--V)">Vitesse <span class="vec">v</span></b></label>
+  <label class="ck"><input type="checkbox" id="cTr"> Positions successives</label>
+  <label class="ck"><input type="checkbox" id="cVal" checked> Valeurs des énergies</label>
+  <label class="ck"><input type="checkbox" id="cEm"> <b style="color:var(--Em)">Énergie mécanique</b></label>
+  <span id="msg" class="msg"></span>
+</div>
+<div class="tabs">
+  <table id="t1">
+    <thead><tr><th class="h" style="background:#fff;border-color:transparent transparent #8a94a3 transparent"></th></tr></thead>
+    <tbody>
+      <tr id="rz"><th class="h">Altitude de départ z<sub>départ</sub> (m)</th></tr>
+      <tr id="rep"><th class="h" style="color:var(--Ep)">E<sub>p départ</sub> = ‖<span class="vec">P</span>‖ × z<sub>départ</sub> (J)</th></tr>
+    </tbody>
+  </table>
+  <table id="t2">
+    <tbody><tr id="rv"><th class="h" style="color:var(--V)">Vitesse en z = 0 m : ‖<span class="vec">v</span>‖ (m/s)</th></tr></tbody>
+  </table>
+</div>
+<div class="main">
+  <div class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="nojs" id="nojs">Le JavaScript ne s'exécute pas ici.<br>Ouvrez ce lien dans Safari ou Chrome.</div>
+    <noscript><div class="nojs">Le JavaScript est désactivé : ouvrez ce lien dans Safari ou Chrome.</div></noscript>
+  </div>
+</div>
+<details>
+  <summary>Rappel de cours</summary>
+  <p>Référence d'altitude : z = 0 m au niveau du capteur. g = 9,81 N/kg. Poids : ‖<span class="vec">P</span>‖ = m × g.</p>
+  <p>Énergie potentielle de pesanteur : E<sub>p</sub> = m × g × z = ‖<span class="vec">P</span>‖ × z. Énergie cinétique : E<sub>c</sub> = <span class="frac"><span>1</span><span>2</span></span> × m × ‖<span class="vec">v</span>‖<sup>2</sup>.</p>
+  <p>Chute sans frottement, lâchée sans vitesse initiale : E<sub>c</sub> gagnée = E<sub>p</sub> perdue, donc au sol ‖<span class="vec">v</span>‖ = <span style="white-space:nowrap">√(2 × g × z<sub>départ</sub>)</span>. Échelle : flèche du poids proportionnelle à m, flèche vitesse proportionnelle à ‖<span class="vec">v</span>‖.</p>
+  <p>Saisir la bille à la souris ou au doigt pour la placer sur la règle (pas de 0,1 m, entre 0,1 m et 1,5 m).</p>
+</details>
+<script>
+(function(){
+document.getElementById('nojs').style.display='none';
+var g=9.81, ZMIN=0.1, ZMAX=1.5, N=10;
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'), ctx=cv.getContext('2d'), scene=$('scene');
+var W=0,H=0,dpr=1;
+var st={z0:1.0,z:1.0,v:0,t:0,falling:false,landed:false,drag:false,trail:[],lastTr:-1};
+var data=[];
+function fr(x,d){return x.toFixed(d).replace('.',',')}
+function mass(){return +$('m').value/1000}
+function fmtEp(x){return x<0.0005?'0':x<0.1?fr(x,3):fr(x,2)}
+
+/* ---------- tableaux ---------- */
+function buildTables(){
+  var hr=document.querySelector('#t1 thead tr');
+  while(hr.children.length>1)hr.removeChild(hr.lastChild);
+  ['rz','rep','rv'].forEach(function(id){var r=$(id);while(r.children.length>1)r.removeChild(r.lastChild)});
+  for(var i=0;i<N;i++){
+    var d=data[i], th=document.createElement('th');
+    th.innerHTML='Essai '+(i+1)+(d?'<br>m = '+d.mg+' g':'');
+    hr.appendChild(th);
+    var a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td');
+    a.className='z';b.className='ep';c.className='v';
+    if(d){a.textContent=fr(d.z,1);b.textContent=fmtEp(d.ep);c.textContent=fr(d.v,2);
+      if(d.fresh){[a,b,c].forEach(function(e){e.classList.add('new')});}}
+    $('rz').appendChild(a);$('rep').appendChild(b);$('rv').appendChild(c);
+  }
+  // le 2e tableau a la même largeur de colonnes
+  setTimeout(function(){document.querySelectorAll('td.new').forEach(function(e){e.classList.remove('new')})},1600);
+  data.forEach(function(d){d.fresh=false});
+}
+function record(){
+  if(data.length>=N){$('msg').textContent='Tableaux pleins : cliquez sur « Vider les tableaux ».';return}
+  var m=mass();
+  data.push({z:st.z0,mg:+$('m').value,ep:m*g*st.z0,v:Math.sqrt(2*g*st.z0),fresh:true});
+  buildTables();
+  if(data.length>=N)$('msg').textContent='Tableaux pleins.';
+}
+
+/* ---------- géométrie ---------- */
+var L={};
+function layout(){
+  var r=scene.getBoundingClientRect();
+  dpr=window.devicePixelRatio||1;W=Math.max(200,r.width);H=Math.max(200,r.height);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  L.ground=H-46; L.top=24;
+  L.k=(L.ground-L.top)/1.6;        // px par mètre
+  L.R=Math.max(9,Math.min(18,L.k*0.045));
+  L.barW=Math.min(140,W*0.1);
+  L.bars=Math.max(W*0.55,W-(3*L.barW+90));       // début zone bargraphs
+  L.rx=Math.max(50,L.bars-420); // position de la règle
+  L.bx=L.rx+60;                   // x de la bille
+  draw();
+}
+function yOf(z){return L.ground-z*L.k}
+function zOf(y){return (L.ground-y)/L.k}
+
+/* ---------- dessin ---------- */
+function arrow(x1,y1,x2,y2,col,lw){
+  var a=Math.atan2(y2-y1,x2-x1),h=Math.max(10,lw*3.5);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-h*0.8*Math.cos(a),y2-h*0.8*Math.sin(a));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-h*Math.cos(a-0.4),y2-h*Math.sin(a-0.4));ctx.lineTo(x2-h*Math.cos(a+0.4),y2-h*Math.sin(a+0.4));ctx.closePath();ctx.fill();
+}
+function label(t,x,y,col,font,al){ctx.fillStyle=col;ctx.font=font;ctx.textAlign=al||'left';ctx.fillText(t,x,y)}
+function vecLabel(t,x,y,col,font){
+  ctx.font=font;var w=ctx.measureText(t).width;label(t,x,y,col,font);
+  ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y-parseInt(font.match(/(\d+)px/)[1])*0.85);ctx.lineTo(x+w,y-parseInt(font.match(/(\d+)px/)[1])*0.85);ctx.stroke();
+}
+function draw(){try{
+  ctx.clearRect(0,0,W,H);
+  var m=mass(), P=m*g, z=st.z, v=st.v;
+  // sol
+  ctx.fillStyle='#eceff3';ctx.fillRect(0,L.ground,L.bars-20,H-L.ground);
+  ctx.strokeStyle='#5b6574';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,L.ground);ctx.lineTo(L.bars-20,L.ground);ctx.stroke();
+  for(var hx=0;hx<L.bars-20;hx+=14){ctx.beginPath();ctx.moveTo(hx,L.ground+2);ctx.lineTo(hx-8,L.ground+12);ctx.lineWidth=1;ctx.stroke()}
+  // règle
+  var rx=L.rx, rw=34;
+  ctx.fillStyle='#fdf6e3';ctx.fillRect(rx,yOf(1.6),rw,L.ground-yOf(1.6));
+  ctx.strokeStyle='#7a6a3a';ctx.lineWidth=1.5;ctx.strokeRect(rx,yOf(1.6),rw,L.ground-yOf(1.6));
+  for(var i=0;i<=160;i++){
+    var y=yOf(i/100),big=i%10===0,mid=i%5===0;
+    ctx.strokeStyle='#3b3320';ctx.lineWidth=big?1.8:1;
+    ctx.beginPath();ctx.moveTo(rx+rw,y);ctx.lineTo(rx+rw-(big?16:mid?10:5),y);ctx.stroke();
+    if(big){label(fr(i/100,1),rx-6,y+5,'#141a22','600 15px system-ui,Arial','right')}
+  }
+  label('z (m)',rx+rw/2,yOf(1.6)-8,'#141a22','700 14px system-ui,Arial','center');
+  // positions possibles (encoches)
+  if(!st.falling){
+    for(var k=1;k<=15;k++){var yy=yOf(k/10);ctx.fillStyle=(Math.abs(k/10-st.z0)<1e-6)?'#2a6fdb':'#c9d3e2';ctx.beginPath();ctx.arc(rx+rw+8,yy,3,0,6.3);ctx.fill()}
+  }
+  // ligne d'altitude de départ
+  ctx.setLineDash([6,5]);ctx.strokeStyle='#2a6fdb';ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.moveTo(rx+rw,yOf(st.z0));ctx.lineTo(L.bx+L.R+6,yOf(st.z0));ctx.stroke();ctx.setLineDash([]);
+  label('z départ = '+fr(st.z0,1)+' m',L.bx+L.R+10,yOf(st.z0)+5,'#2a6fdb','700 15px system-ui,Arial');
+  // capteur de vitesse (fourche optique) en z = 0
+  var cx=L.bx, gy=L.ground;
+  ctx.fillStyle='#37474f';
+  ctx.fillRect(cx-L.R-30,gy-8,14,8);ctx.fillRect(cx+L.R+16,gy-8,14,8);
+  ctx.fillRect(cx-L.R-30,gy-30,14,22);ctx.fillRect(cx+L.R+16,gy-30,14,22);
+  ctx.strokeStyle='#e53935';ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(cx-L.R-16,gy-1);ctx.lineTo(cx+L.R+16,gy-1);ctx.stroke();ctx.setLineDash([]);
+  // afficheur du capteur
+  var ax=cx+L.R+40, ay=gy-34;
+  ctx.fillStyle='#263238';ctx.fillRect(ax,ay,150,30);
+  ctx.fillStyle='#b9f6ca';ctx.font='700 17px ui-monospace,Menlo,Consolas,monospace';ctx.textAlign='left';
+  ctx.fillText(st.landed?('v = '+fr(Math.sqrt(2*g*st.z0),2)+' m/s'):'v = --,-- m/s',ax+8,ay+21);
+  label('capteur de vitesse (z = 0 m)',ax,gy+22,'#37474f','600 13px system-ui,Arial');
+  // positions successives
+  if($('cTr').checked){st.trail.forEach(function(p){ctx.strokeStyle='#90a4ae';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,yOf(p)-L.R,L.R,0,6.3);ctx.stroke()})}
+  // bille (centre à l'altitude z)
+  var by=yOf(z)-L.R; // le bas de la bille est à l'altitude z
+  var grd=ctx.createRadialGradient(cx-L.R*0.35,by-L.R*0.35,L.R*0.15,cx,by,L.R);
+  grd.addColorStop(0,'#ffffff');grd.addColorStop(1,'#546e7a');
+  ctx.fillStyle=grd;ctx.beginPath();ctx.arc(cx,by,L.R,0,6.3);ctx.fill();
+  ctx.strokeStyle=st.drag?'#2a6fdb':'#263238';ctx.lineWidth=st.drag?3:1.5;ctx.stroke();
+  ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(cx,by,2.2,0,6.3);ctx.fill();
+  if(!st.falling&&!st.landed&&!st.drag){label('saisir la bille ↕',cx-L.R-8,by+5,'#5b6574','italic 13px system-ui,Arial','right')}
+  // vecteurs
+  var vx=cx-L.R-48;
+  if($('cP').checked){var lp=Math.max(14,P/4.905*L.k*0.4); arrow(cx,by,cx,by+lp,'#c2185b',3);
+    vecLabel('P',cx+10,by+lp+4,'#c2185b','700 17px system-ui,Arial');}
+  if($('cV').checked&&st.falling&&v>0.01){var lv=v/5.42*L.k*0.45; arrow(cx-L.R-10,by,cx-L.R-10,by+lv,'#1565c0',3);
+    vecLabel('v',cx-L.R-30,by+lv-4,'#1565c0','700 17px system-ui,Arial');}
+  // altitude courante
+  if(st.falling)label('z = '+fr(Math.max(0,z),2)+' m',cx+L.R+14,by+5,'#141a22','600 14px system-ui,Arial');
+  drawBars(m,z,v);
+}catch(e){}}
+function drawBars(m,z,v){
+  var Emax=m*g*ZMAX, Ep=m*g*Math.max(0,z), Ec=0.5*m*v*v, show=$('cVal').checked, em=$('cEm').checked;
+  var x0=L.bars, top=L.top+30, bot=L.ground, h=bot-top, bw=L.barW, gap=26;
+  // axe et graduations
+  ctx.strokeStyle='#5b6574';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0-10,bot);ctx.lineTo(x0+(em?3:2)*(bw+gap),bot);ctx.stroke();
+  label('Énergies (J)',x0,top-14,'#141a22','700 15px system-ui,Arial');
+  var bars=[['Ep',Ep,'#e65100'],['Ec',Ec,'#2e7d32']]; if(em)bars.push(['Em',Ep+Ec,'#6a1b9a']);
+  // repère du maximum
+  ctx.setLineDash([4,4]);ctx.strokeStyle='#9aa5b4';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0-10,top);ctx.lineTo(x0+bars.length*(bw+gap),top);ctx.stroke();ctx.setLineDash([]);
+  label(fmtEp(Emax),x0-14,top+5,'#5b6574','600 12px system-ui,Arial','right');
+  label('0',x0-14,bot+4,'#5b6574','600 12px system-ui,Arial','right');
+  bars.forEach(function(b,i){
+    var x=x0+i*(bw+gap), hh=h*b[1]/Emax;
+    ctx.fillStyle='#f3f5f8';ctx.fillRect(x,top,bw,h);
+    ctx.fillStyle=b[2];ctx.fillRect(x,bot-hh,bw,hh);
+    ctx.strokeStyle=b[2];ctx.lineWidth=2;ctx.strokeRect(x,top,bw,h);
+    ctx.fillStyle=b[2];ctx.font='700 19px system-ui,Arial';ctx.textAlign='center';
+    ctx.fillText(b[0].charAt(0)+'',x+bw/2-6,bot+26);ctx.font='700 14px system-ui,Arial';ctx.fillText(b[0].charAt(1),x+bw/2+6,bot+30);
+    if(show)label(fmtEp(b[1])+' J',x+bw/2,Math.min(bot-hh-6,bot-6),b[2],'700 15px system-ui,Arial','center');
+  });
+}
+
+/* ---------- animation ---------- */
+var last=0;
+function tick(ts){
+  if(!st.falling){last=0;return}
+  if(!last)last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000)*(+$('slow').value);last=ts;
+  st.t+=dt; st.z=st.z0-0.5*g*st.t*st.t; st.v=g*st.t;
+  var trStep=0.05; var n=Math.floor(st.t/trStep); if(n>st.lastTr){st.lastTr=n;st.trail.push(st.z)}
+  if(st.z<=0){st.z=0;st.v=Math.sqrt(2*g*st.z0);st.falling=false;st.landed=true;record();draw();setBtns();
+    return}
+  draw();requestAnimationFrame(tick);
+}
+function drop(){if(st.falling||st.landed)return;st.t=0;st.v=0;st.trail=[];st.lastTr=-1;st.falling=true;setBtns();requestAnimationFrame(tick)}
+function up(){st.falling=false;st.landed=false;st.z=st.z0;st.v=0;st.t=0;st.trail=[];draw();setBtns()}
+function setBtns(){$('go').disabled=st.falling||st.landed;$('m').disabled=st.falling}
+
+/* ---------- saisie de la bille ---------- */
+function pos(e){var r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function snap(z){return Math.min(ZMAX,Math.max(ZMIN,Math.round(z*10)/10))}
+cv.addEventListener('pointerdown',function(e){
+  if(st.falling)return;var p=pos(e);
+  var by=yOf(st.z)-L.R;
+  if(Math.abs(p.x-L.bx)<L.R+28&&Math.abs(p.y-by)<L.R+28 || Math.abs(p.x-(L.rx+17))<40){
+    st.drag=true;st.landed=false;st.v=0;st.trail=[];
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+    st.z0=snap(zOf(p.y));st.z=st.z0;draw();setBtns();e.preventDefault();
+  }
+});
+cv.addEventListener('pointermove',function(e){if(!st.drag)return;var p=pos(e);st.z0=snap(zOf(p.y));st.z=st.z0;draw();e.preventDefault()});
+function endDrag(){if(st.drag){st.drag=false;draw()}}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+
+/* ---------- réglages ---------- */
+function upd(){var m=mass();$('om').textContent=$('m').value+' g';
+  $('oP').innerHTML='‖<span class="vec">P</span>‖ = m × g = '+fr(m*g,3)+' N';draw()}
+$('m').addEventListener('input',upd);
+$('go').addEventListener('click',drop);
+$('up').addEventListener('click',up);
+$('clr').addEventListener('click',function(){data=[];$('msg').textContent='';buildTables()});
+['cP','cV','cTr','cVal','cEm'].forEach(function(id){$(id).addEventListener('change',draw)});
+window.addEventListener('resize',layout);
+buildTables();upd();layout();setBtns();
+})();
+</script>
+</body>
+</html>
