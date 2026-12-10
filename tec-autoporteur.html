@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Théorème de l'énergie cinétique : mobile autoporteur</title>
+<meta name="claude:search" content="Animation interactive de physique sur fond blanc : théorème de l'énergie cinétique avec un mobile autoporteur tiré sur une table horizontale par une masse via une poulie. Tableau des dates, positions et vitesses de chaque point, export des mesures en CSV, choix de deux points A et B, calcul de la variation d'énergie cinétique et des travaux du poids, de la réaction et de la force de traction.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--F:#c2185b;--P:#6a1b9a;--R:#00838f;--v:#0a5fc6;--hi:#c62828;--ec:#2e7d32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:4px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ex{border-color:#2e7d32;color:#2e7d32}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select,input[type=number]{font:inherit;font-weight:700;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+input[type=number]{width:78px}
+input.bad{border-color:#c62828;color:#c62828}
+.sep{width:1px;align-self:stretch;background:var(--line)}
+.vec{position:relative;display:inline-block}.vec::before{content:"→";position:absolute;top:-.78em;left:0;right:0;text-align:center;font-size:.8em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.85em;line-height:1.05;margin:0 2px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px}
+details{font-size:13px;color:var(--mute);max-width:1100px}details summary{cursor:pointer;font-weight:600}
+.msg{color:#c62828;font-weight:700}
+.main{display:flex;flex-direction:column;gap:6px;margin:0 10px 6px}
+.scene{position:relative;border:1px solid #cfd6e0;border-radius:10px}
+.scene::before{content:"";display:block;padding-top:62%}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.nojs{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#7a2a12;background:#fff7f2;border-radius:inherit}
+.side{display:flex;flex-direction:column;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden;max-height:340px}
+.side h3{margin:0;padding:5px 8px;font-size:15px;background:#f3f6fa;border-bottom:1px solid #cfd6e0}
+.tw{overflow:auto;flex:1 1 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#fff;border-bottom:2px solid #9aa3ae;padding:3px 5px;text-align:right;white-space:nowrap;z-index:1}
+td{padding:2px 5px;text-align:right;border-bottom:1px solid #eef1f5;white-space:nowrap}
+td:first-child,th:first-child{text-align:center}
+tr.hA td,tr.hB td{background:#fdecea;color:var(--hi);font-weight:700}
+tr.cur td{background:#eef4ff}
+.bil{margin:0 10px 6px;border:1px solid #cfd6e0;border-radius:10px;padding:5px 10px;font-size:16px;line-height:1.75}
+.bil .l{display:block}
+.bil .mute{color:var(--mute);font-size:14px}
+.bil .eq{display:inline-block;margin-top:2px;padding:1px 10px;border:2px solid var(--ink);border-radius:8px;font-size:18px;font-weight:700}
+.cP{color:var(--P)}.cR{color:var(--R)}.cF{color:var(--F)}.cE{color:var(--ec)}.cV{color:var(--v)}
+#ov{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(20,26,34,.75);z-index:9;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px}
+#ov textarea{width:min(520px,92vw);height:60vh;font:14px/1.3 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;padding:8px}
+#ov p{color:#fff;margin:0;text-align:center}
+@media(min-width:800px){
+ body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+ body>*{flex:none}
+ .main{flex:1 1 0;flex-direction:row;min-height:240px}
+ .scene{flex:1 1 0;min-height:240px}.scene::before{display:none}
+ .side{flex:none;width:280px;max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Théorème de l'énergie cinétique</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="raz">Recommencer</button>
+  <label class="ck"><select title="Vitesse de lecture" id="slow"><option value="1" selected>vitesse normale</option><option value="0.5">ralenti × 1/2</option><option value="0.25">ralenti × 1/4</option><option value="0.1">ralenti × 1/10</option></select></label>
+  <button class="ex" id="exp" title="Exporter les dates et positions (fichier CSV pour tableur)">Export t, x</button>
+  <span class="sep"></span>
+  <label class="ck" title="Masse du mobile">M = <input type="number" id="M" value="185" min="20" max="5000" step="1" inputmode="decimal"> g</label>
+  <label class="ck" title="Masse tractante">m = <select id="m"></select></label>
+  <label class="ck" title="Intervalle de temps entre deux points">τ = <select id="tau"></select></label>
+  <span class="msg" id="msg"></span>
+</div>
+<div class="bar">
+  <label class="ck"><input type="checkbox" id="shP"> <b class="cP">Poids</b>&nbsp;<span class="vec">P</span></label>
+  <label class="ck"><input type="checkbox" id="shR"> <b class="cR">Réaction du support</b>&nbsp;<span class="vec">R</span></label>
+  <label class="ck"><input type="checkbox" id="shF"> <b class="cF">Force de traction</b>&nbsp;<span class="vec">F</span></label>
+  <span class="sep"></span>
+  <label class="ck">Point <b style="color:var(--hi)">A</b> : <select id="pt"></select></label>
+  <label class="ck"><input type="checkbox" id="shA" checked> <b class="cV"><span class="vec">v</span><sub>A</sub></b></label>
+  <label class="ck">Point <b style="color:var(--hi)">B</b> : <select id="pt2"></select></label>
+  <label class="ck"><input type="checkbox" id="shB" checked> <b class="cV"><span class="vec">v</span><sub>B</sub></b></label>
+  <span class="sep"></span>
+  <label class="ck"><input type="checkbox" id="shBil"> <b>Bilan énergétique</b></label>
+  <details><summary>Rappel de cours</summary>Système : le mobile autoporteur de masse M (frottements négligés) sur une table horizontale, tiré par un fil passant sur une poulie et relié à une masse m. Il est soumis à son poids <span class="vec">P</span>, à la réaction du support <span class="vec">R</span> et à la force de traction <span class="vec">F</span> du fil. Tant que la masse m descend (60 premiers cm), F = M·a avec a = <span class="fr"><span>m·g</span><span>M + m</span></span>, constante ; ensuite la masse m repose sur le sol et F = 0. Vitesse au point M<sub>j</sub> : ‖<span class="vec">v</span><sub>j</sub>‖ = <span class="fr"><span>M<sub>j−1</sub>M<sub>j+1</sub></span><span>2τ</span></span>. Énergie cinétique : E<sub>c</sub> = <span class="fr"><span>1</span><span>2</span></span> M ‖<span class="vec">v</span>‖². Travail d'une force constante sur un déplacement AB : W<sub>AB</sub>(<span class="vec">F</span>) = <span class="vec">F</span> · <span class="vec">AB</span> = F × AB × cos α ; si <span class="vec">F</span> est parallèle au déplacement et de même sens, W<sub>AB</sub>(<span class="vec">F</span>) = F × AB ; si elle est perpendiculaire, son travail est nul. Théorème de l'énergie cinétique : ΔE<sub>c</sub> = E<sub>c</sub>(B) − E<sub>c</sub>(A) = ΣW<sub>AB</sub>(<span class="vec">F</span><sub>ext</sub>). Les forces sont à une même échelle ; l'échelle des vitesses est indiquée en haut à droite ; la règle du bas est graduée en cm.</details>
+</div>
+<div class="main">
+  <div class="scene" id="scene">
+    <canvas id="cv" aria-label="Mobile autoporteur tiré par une masse via une poulie, positions successives numérotées, points A et B et vecteurs vitesse"></canvas>
+    <div class="nojs" id="nojs"><p class="msg">L'animation ne peut pas démarrer ici (aperçu sans JavaScript).</p><p>Ouvrez ce lien dans Safari ou Chrome.</p></div>
+  </div>
+  <div class="side">
+    <h3>Tableau des mesures</h3>
+    <div class="tw" id="tw"><table><thead><tr><th>Point</th><th>t (s)</th><th>x (cm)</th><th>‖<span class="vec">v</span>‖ (m/s)</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+</div>
+<div class="bil" id="bil"></div>
+<noscript><p class="msg" style="padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<div id="ov"><p>Mesures du mouvement (séparateur « ; », virgule décimale) : si le fichier ne s'est pas téléchargé, copiez ce texte et collez-le dans un tableur.</p><textarea id="ovtxt" readonly></textarea><div><button id="ovcopy">Copier</button> <button id="ovclose">Fermer</button></div></div>
+<script>
+(function(){
+document.getElementById('nojs').style.display='none';
+var $=function(i){return document.getElementById(i)};
+var G=9.81, D1=0.60, LT=0.90;            // piste : 90 cm dont 60 cm accélérés
+var COL={ink:'#141a22',mute:'#5b6574',F:'#c2185b',P:'#6a1b9a',R:'#00838f',v:'#0a5fc6',pt:'#141a22',hi:'#c62828'};
+var FONT='system-ui,-apple-system,"Segoe UI",sans-serif';
+var k;
+for(k=10;k<=100;k+=10){var o=document.createElement('option');o.value=k;o.text=k+' g';if(k===30)o.selected=true;$('m').appendChild(o);}
+for(k=20;k<=80;k+=10){var o2=document.createElement('option');o2.value=k;o2.text=k+' ms';if(k===40)o2.selected=true;$('tau').appendChild(o2);}
+var P={}, t=0, playing=false, last=0, lastN=-1;
+function fr(x,d){var s=x.toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace('.',',').replace(/^-/,'−');}
+// 3 chiffres significatifs, écriture décimale
+function f3(x){if(Math.abs(x)<1e-12) return '0'; var d=Math.max(0,2-Math.floor(Math.log(Math.abs(x))/Math.LN10)); return fr(x,d);}
+
+function readP(keep){
+  var Mg=parseFloat(String($('M').value).replace(',','.'));
+  if(!(Mg>=20&&Mg<=5000)){$('M').className='bad';$('msg').textContent='Masse du mobile : entre 20 et 5000 g';Mg=P.Mg||185;}
+  else{$('M').className='';$('msg').textContent='';}
+  P.Mg=Mg; P.mg=+$('m').value; P.M=Mg/1000; P.m=P.mg/1000; P.tau=+$('tau').value/1000;
+  P.a=P.m*G/(P.M+P.m); P.t1=Math.sqrt(2*D1/P.a); P.v1=P.a*P.t1; P.tE=P.t1+(LT-D1)/P.v1;
+  P.N=Math.floor(P.tE/P.tau+1e-9); P.F=P.M*P.a; P.W=P.M*G;
+  var n1=Math.floor(P.t1/P.tau);
+  fillSel($('pt'),keep,Math.max(1,Math.round(n1*0.3)));
+  fillSel($('pt2'),keep,Math.max(2,Math.min(n1-1,Math.round(n1*0.85))));
+  lastN=-1;
+}
+function X(t){if(t<=0)return 0;if(t<=P.t1)return 0.5*P.a*t*t;return D1+P.v1*(t-P.t1);}
+function xj(j){return X(j*P.tau);}
+function vj(j){return (xj(j+1)-xj(j-1))/(2*P.tau);}
+function fillSel(s,keep,def){var old=+s.value; s.innerHTML='';
+  for(var i=1;i<=P.N-1;i++){var o=document.createElement('option');o.value=i;o.text=i;s.appendChild(o);}
+  s.value=(keep&&old>=1&&old<=P.N-1)?old:def;}
+function AB(){var i=+$('pt').value, j=+$('pt2').value; return {a:Math.min(i,j), b:Math.max(i,j), sw:i>j};}
+
+// ---------- mise en page (en px logiques) ----------
+function layout(W,H){
+  var L={W:W,H:H};
+  L.ml=14; L.S=(W-2*L.ml)/1.13; L.x0=L.ml+0.075*L.S;          // abscisse du point 0
+  L.hm=Math.max(22,Math.min(0.04*L.S,H*0.07));               // hauteur du mobile
+  L.ruler=Math.max(30,Math.min(42,H*0.065));
+  var free=H-(64+0.55*L.hm+86+22+L.ruler+12);
+  L.rowH=Math.max(32,Math.min(64,free*0.2));
+  L.lp=Math.max(28,Math.min(H*0.24,free-2*L.rowH));          // longueur du poids
+  var pad=Math.max(0,free-L.lp-2*L.rowH);
+  L.yc=64+pad*0.4+L.lp;                                      // centre du mobile
+  L.yT=L.yc+L.hm*0.55;                                       // dessus de la table
+  L.yPt=L.yT+34;                                             // ligne des points
+  L.yAB=L.yT+76; L.y1=L.yAB+L.rowH*0.95+10; L.y2=L.y1+L.rowH;   // AB, v(A), v(B)
+  L.xp=L.x0+0.965*L.S; L.rp=Math.max(7,0.016*L.S);           // poulie
+  L.yF=H-8;                                                  // sol (côté masse)
+  L.mh=Math.max(20,0.045*L.S); L.mw=Math.max(16,0.035*L.S);  // masse suspendue
+  var top0=L.yT+L.rp+12, bottom0=L.yF-L.mh;
+  L.kz=Math.max(0,(bottom0-top0))/D1;
+  L.mTop0=top0;
+  var vmax=P.v1, cs=[2,4,5,10,15,20,25,30,40,50,60,80,100], c=cs[0];
+  for(var q=0;q<cs.length;q++) if(vmax*cs[q]<=20) c=cs[q];
+  L.c=c; L.kv=c*0.01*L.S;
+  return L;
+}
+function px(L,x){return L.x0+x*L.S;}
+
+// ---------- primitives ----------
+function arrow(c,x1,y1,x2,y2,col,w,dash){
+  var dx=x2-x1,dy=y2-y1,Ln=Math.sqrt(dx*dx+dy*dy); if(Ln<0.5) return;
+  var ux=dx/Ln,uy=dy/Ln,h=Math.min(14,Ln*0.55+2);
+  c.save(); c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w||3; c.lineCap='round';
+  if(dash&&c.setLineDash) c.setLineDash(dash);
+  if(Ln>h){c.beginPath(); c.moveTo(x1,y1); c.lineTo(x2-ux*h*0.8,y2-uy*h*0.8); c.stroke();}
+  if(c.setLineDash) c.setLineDash([]);
+  c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-ux*h-uy*h*0.45,y2-uy*h+ux*h*0.45); c.lineTo(x2-ux*h+uy*h*0.45,y2-uy*h-ux*h*0.45); c.closePath(); c.fill(); c.restore();
+}
+function line(c,x1,y1,x2,y2,col,w,dash){c.save();c.strokeStyle=col;c.lineWidth=w||1;if(dash&&c.setLineDash)c.setLineDash(dash);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.restore();}
+function text(c,s,x,y,col,f,al){c.save();c.fillStyle=col||COL.ink;c.font=f||('15px '+FONT);c.textAlign=al||'left';c.textBaseline='alphabetic';c.fillText(s,x,y);c.restore();}
+// nom de vecteur surmonté d'une flèche : pre + body + indice + suite ; al = 'left' | 'center' | 'right'
+function vname(c,x,y,pre,body,sub,post,col,fs,al){
+  fs=fs||18; var fb='bold '+fs+'px '+FONT, fsb='bold '+Math.round(fs*0.68)+'px '+FONT;
+  c.save(); c.textBaseline='alphabetic';
+  c.font=fb; var wp=c.measureText(pre).width, wb=c.measureText(body).width, wq=c.measureText(post).width;
+  c.font=fsb; var ws=sub?c.measureText(sub).width+1:0;
+  var tot=wp+wb+ws+wq, x0=x; if(al==='center') x0=x-tot/2; else if(al==='right') x0=x-tot;
+  c.fillStyle='rgba(255,255,255,0.88)'; c.fillRect(x0-3,y-fs*1.15,tot+6,fs*1.5);
+  c.fillStyle=col; c.strokeStyle=col; c.font=fb;
+  c.fillText(pre,x0,y); c.fillText(body,x0+wp,y);
+  var ay=y-fs*0.92, a1=x0+wp+1, a2=x0+wp+wb-1;
+  c.lineWidth=1.5; c.beginPath(); c.moveTo(a1,ay); c.lineTo(a2,ay); c.stroke();
+  c.beginPath(); c.moveTo(a2+1,ay); c.lineTo(a2-4,ay-3); c.lineTo(a2-4,ay+3); c.closePath(); c.fill();
+  if(sub){c.font=fsb; c.fillText(sub,x0+wp+wb+1,y+fs*0.28);}
+  c.font=fb; c.fillText(post,x0+wp+wb+ws,y);
+  c.restore();
+}
+
+function vwidth(c,pre,body,sub,post,fs){c.save();c.font='bold '+fs+'px '+FONT;var w=c.measureText(pre+body+post).width;c.font='bold '+Math.round(fs*0.68)+'px '+FONT;if(sub)w+=c.measureText(sub).width+1;c.restore();return w;}
+
+function drawMobile(c,L,gx){
+  var w=0.07*L.S, h=L.hm, y=L.yT, x0=gx-w/2, sk=Math.max(3,h*0.16);
+  c.save(); c.lineJoin='round';
+  // semelle (coussin d'air)
+  c.fillStyle='#90a4ae'; c.strokeStyle='#37474f'; c.lineWidth=1.5;
+  c.fillRect(x0,y-sk-2,w,sk); c.strokeRect(x0,y-sk-2,w,sk);
+  // corps
+  var bw=w*0.72, bx=gx-bw/2, bt=y-h;
+  c.fillStyle='#cfd8dc'; c.fillRect(bx,bt,bw,h-sk-2); c.strokeRect(bx,bt,bw,h-sk-2);
+  // tuyau d'air
+  c.strokeStyle='#546e7a'; c.lineWidth=2; c.beginPath(); c.moveTo(gx,bt); c.lineTo(gx,bt-h*0.35); c.stroke();
+  // coussin d'air (petits traits)
+  c.strokeStyle='#90caf9'; c.lineWidth=1; for(var q=1;q<6;q++){var xx=x0+w*q/6; c.beginPath(); c.moveTo(xx,y-2); c.lineTo(xx,y); c.stroke();}
+  c.restore();
+  // centre G
+  c.fillStyle=COL.ink; c.beginPath(); c.arc(gx,L.yc,3.5,0,2*Math.PI); c.fill();
+  return {xr:gx+bw/2, ya:L.yc};
+}
+
+
+function draw(c,W,H,exp){
+  var L=layout(W,H);
+  c.fillStyle='#fff'; c.fillRect(0,0,W,H);
+  var n=Math.min(P.N,Math.floor(t/P.tau+1e-9)), started=t>0;
+  // table
+  var tl=L.x0-0.07*L.S, tr=L.xp;
+  c.fillStyle='#eceff1'; c.fillRect(tl,L.yT,tr-tl,9); line(c,tl,L.yT,tr,L.yT,'#37474f',2.5);
+  line(c,tl,L.yT+9,tr,L.yT+9,'#90a4ae',1);
+  var xA=px(L,D1);
+  line(c,xA,L.yT-6,xA,L.yT+11,'#8a94a3',1.5,[3,3]);
+  text(c,'la masse touche le sol',xA+4,L.yT-6,'#8a94a3','12px '+FONT);
+  // poulie
+  var xp=L.xp, yp=L.yT-L.hm*0.55+L.rp;
+  c.save(); c.strokeStyle='#37474f'; c.lineWidth=3; c.beginPath(); c.moveTo(xp,yp); c.lineTo(xp-L.rp*0.6,L.yT+9); c.stroke(); c.restore();
+  c.save(); c.fillStyle='#b0bec5'; c.strokeStyle='#37474f'; c.lineWidth=2; c.beginPath(); c.arc(xp,yp,L.rp,0,2*Math.PI); c.fill(); c.stroke();
+  c.fillStyle='#37474f'; c.beginPath(); c.arc(xp,yp,2.5,0,2*Math.PI); c.fill(); c.restore();
+  var fx1=xp+L.rp-L.mw/2-12, fx2=W-4;
+  line(c,fx1,L.yF,fx2,L.yF,'#37474f',2);
+  c.save(); c.strokeStyle='#b0bec5'; c.lineWidth=1; for(var hx=fx1+8;hx<fx2;hx+=9){c.beginPath();c.moveTo(hx,L.yF+1);c.lineTo(hx-6,L.yF+7);c.stroke();} c.restore();
+  var xm=X(t), gx=px(L,xm), s=AB();
+  // positions successives
+  if(started){
+    var lastA=-1e9,lastB=-1e9;
+    for(var j=0;j<=n;j++){
+      var xx=px(L,xj(j)), hi=(j===s.a||j===s.b);
+      c.fillStyle=hi?COL.hi:COL.pt; c.beginPath(); c.arc(xx,L.yPt,hi?5:3,0,2*Math.PI); c.fill();
+      if(hi) text(c,(j===s.a)!==s.sw?'A':'B',xx,L.yPt-9,COL.hi,'bold 16px '+FONT,'center');
+      var st=String(j); c.font='bold 13px '+FONT; var wdt=c.measureText(st).width+5;
+      if(xx-wdt/2>=lastA){text(c,st,xx,L.yPt+19,hi?COL.hi:COL.ink,'bold 13px '+FONT,'center');lastA=xx+wdt/2;}
+      else if(xx-wdt/2>=lastB){line(c,xx,L.yPt+4,xx,L.yPt+23,'#b0bec5',1);text(c,st,xx,L.yPt+34,hi?COL.hi:COL.ink,'bold 13px '+FONT,'center');lastB=xx+wdt/2;}
+    }
+  }
+  // fil et masse suspendue
+  var mob=drawMobile(c,L,gx);
+  var drop=Math.min(xm,D1), mTop=L.mTop0+drop*L.kz, mx=xp+L.rp;
+  var onFloor=xm>=D1-1e-9;
+  c.save(); c.strokeStyle='#5d4037'; c.lineWidth=1.6;
+  c.beginPath(); c.moveTo(mob.xr,yp-L.rp);
+  if(!onFloor){c.lineTo(xp,yp-L.rp); c.arc(xp,yp,L.rp,-Math.PI/2,0,false); c.lineTo(mx,mTop);}
+  else{
+    var sag=Math.min(40,(xm-D1)*L.S*0.25+4);
+    c.quadraticCurveTo((mob.xr+xp)/2,yp-L.rp+sag,xp,yp-L.rp); c.arc(xp,yp,L.rp,-Math.PI/2,0,false);
+    c.quadraticCurveTo(mx+sag*0.6,(yp+mTop)/2,mx,mTop);
+  }
+  c.stroke(); c.restore();
+  c.save(); c.fillStyle='#78909c'; c.strokeStyle='#263238'; c.lineWidth=1.5;
+  c.fillRect(mx-L.mw/2,mTop,L.mw,L.mh); c.strokeRect(mx-L.mw/2,mTop,L.mw,L.mh); c.restore();
+  text(c,'m = '+P.mg+' g',mx-5,mTop-6,COL.ink,'bold 14px '+FONT,'right');
+  // indications
+  var x0l=Math.max(6,L.x0-0.035*L.S), ytop=L.yc-L.lp-14;
+  var y2l=Math.max(42,Math.min(ytop,L.yT-L.hm*1.5-10)), y1l=y2l-22;
+  text(c,'Mobile : M = '+fmtg(P.Mg)+' g   ;   masse tractante : m = '+P.mg+' g',x0l,y1l,COL.ink,'bold 16px '+FONT);
+  text(c,'Intervalle de temps entre deux points : τ = '+Math.round(P.tau*1000)+' ms',x0l,y2l,COL.ink,'bold 16px '+FONT);
+  {
+    var u=P.v1>1.2?1:0.5, lb=u*L.kv, sx=W-18-lb, sy=24;
+    c.save(); c.strokeStyle=COL.v; c.lineWidth=3; c.beginPath(); c.moveTo(sx,sy); c.lineTo(sx+lb,sy);
+    c.moveTo(sx,sy-6); c.lineTo(sx,sy+6); c.moveTo(sx+lb,sy-6); c.lineTo(sx+lb,sy+6); c.stroke(); c.restore();
+    text(c,'Échelle des vitesses : '+fr(u,u<1?1:0)+' m/s',sx-8,sy+5,COL.ink,'14px '+FONT,'right');
+  }
+  // forces sur le mobile (une même échelle)
+  var lp=L.lp, gy=L.yc, push=xm<D1-1e-9;
+  if($('shP').checked){arrow(c,gx-4,gy,gx-4,gy+lp,COL.P,3.5); vname(c,gx-10,gy+lp-4,'','P','','',COL.P,18,'right');}
+  if($('shR').checked){arrow(c,gx+4,gy,gx+4,gy-lp,COL.R,3.5); vname(c,gx+10,gy-lp+16,'','R','','',COL.R,18,'left');}
+  if($('shF').checked){
+    if(push){var lf=P.F/P.W*lp; arrow(c,gx,gy,gx+lf,gy,COL.F,3.5); vname(c,gx+Math.max(lf,8)+4,gy-6,'','F','','',COL.F,18,'left');}
+    else if(t>0) vname(c,gx+0.04*L.S,gy-6,'','F','',' = 0',COL.F,16,'left');
+  }
+  vectors(c,L,n,s);
+  ruler(c,L);
+}
+function fmtg(x){return (Math.round(x*10)/10).toString().replace('.',',');}
+
+function vectors(c,L,n,s){
+  var y0=L.yPt+5;
+  // déplacement AB
+  if(n>=s.b){
+    var xa=px(L,xj(s.a)), xb=px(L,xj(s.b)), y=L.yAB;
+    line(c,xa,y0,xa,L.yAB+6,'#e57373',1,[3,3]); line(c,xb,y0,xb,L.yAB+6,'#e57373',1,[3,3]);
+    arrow(c,xa,y,xb,y,COL.hi,2.5);
+    var lab='AB = '+fr((xj(s.b)-xj(s.a))*100,1)+' cm';
+    c.save(); c.font='bold 15px '+FONT; var w=c.measureText(lab).width; c.restore();
+    var xl=Math.min(L.W-w-8,Math.max((xa+xb)/2-w/2,6));
+    c.fillStyle='rgba(255,255,255,0.88)'; c.fillRect(xl-3,y+4,w+6,18);
+    text(c,lab,xl,y+18,COL.hi,'bold 15px '+FONT,'left');
+  }
+  var lst=[[+$('pt').value,$('shA').checked,'A',L.y1],[+$('pt2').value,$('shB').checked,'B',L.y2]], wait=0;
+  lst.forEach(function(q){
+    var i=q[0]; if(!q[1]) return;
+    if(n<i+1){ wait=Math.max(wait,i+1); return; }
+    var v=vj(i), xi=px(L,xj(i)), yy=q[3];
+    line(c,xi,y0,xi,yy,'#7fa8de',1,[3,3]); arrow(c,xi,yy,xi+v*L.kv,yy,COL.v,3.5);
+    vname(c,Math.max(6,xi+2),yy-10,'‖','v',q[2],'‖ = '+fr(v,3)+' m/s  (point '+i+')',COL.v,17,'left');
+  });
+  if(wait) text(c,'Lancer l\'animation : les vitesses apparaissent une fois le point '+wait+' enregistré.',L.ml+4,L.y1,COL.mute,'14px '+FONT);
+}
+function ruler(c,L){
+  var x1=px(L,0), x2=px(L,LT), yr=L.H-L.ruler-6, h=L.ruler;
+  c.save(); c.fillStyle='#fffde7'; c.strokeStyle='#37474f'; c.lineWidth=1.2;
+  c.fillRect(x1-12,yr,x2-x1+24,h); c.strokeRect(x1-12,yr,x2-x1+24,h);
+  for(var q=0;q<=90;q++){var xx=x1+q*0.01*L.S, lg=q%10===0?h*0.45:(q%5===0?h*0.32:h*0.2);
+    c.lineWidth=q%10===0?1.6:1; c.beginPath(); c.moveTo(xx,yr); c.lineTo(xx,yr+lg); c.stroke();}
+  c.restore();
+  for(var q2=0;q2<=90;q2+=10) text(c,String(q2),x1+q2*0.01*L.S,yr+h-5,COL.ink,'bold 13px '+FONT,'center');
+  text(c,'cm',x2+16,yr+h-5,COL.ink,'bold 13px '+FONT,'left');
+}
+
+
+// ---------- tableau des mesures ----------
+function table(n){
+  var s=AB(), h='';
+  for(var j=0;j<=n;j++){
+    var cls=(j===s.a)?(s.sw?'hB':'hA'):(j===s.b)?(s.sw?'hA':'hB'):'';
+    var tag=(j===s.a)?(s.sw?' (B)':' (A)'):(j===s.b)?(s.sw?' (A)':' (B)'):'';
+    var ok=j>=1&&j<=P.N-1&&n>=j+1;
+    h+='<tr class="'+cls+'"><td>'+j+tag+'</td><td>'+fr(j*P.tau,2)+'</td><td>'+fr(xj(j)*100,1)+'</td><td>'+(ok?fr(vj(j),3):'—')+'</td></tr>';
+  }
+  $('tb').innerHTML=h;
+}
+// ---------- bilan énergétique ----------
+var H2='<span class="fr"><span>1</span><span>2</span></span>';
+function vv(b,sub){return '‖<span class="vec">'+b+'</span><sub>'+sub+'</sub>‖';}
+function W_(f,cl){return 'W<sub>AB</sub>(<span class="vec '+cl+'">'+f+'</span>)';}
+function bilan(n){
+  var el=$('bil');
+  if(!$('shBil').checked){el.style.display='none';return;}
+  el.style.display='';
+  var s=AB(), A=s.sw?s.b:s.a, B=s.sw?s.a:s.b;
+  if(s.a===s.b){el.innerHTML='<span class="mute">Choisir deux points A et B différents.</span>';return;}
+  if(n<s.b+1){el.innerHTML='<span class="mute">Bilan énergétique entre A = M<sub>'+A+'</sub> et B = M<sub>'+B+'</sub> : lancer l\'animation, il apparaît une fois le point '+(s.b+1)+' enregistré.</span>';return;}
+  var vA=vj(A), vB=vj(B), eA=0.5*P.M*vA*vA, eB=0.5*P.M*vB*vB, dE=eB-eA;
+  var xa=xj(A), xb=xj(B), d=Math.min(xb,D1)-Math.min(xa,D1), wF=P.F*d, Mk=fr(P.M,3);
+  var l1='<span class="l">Système : le mobile, M = '+Mk+' kg. &nbsp; '
+    +'<span class="cE">E<sub>c</sub>(A) = '+H2+' M '+vv('v','A')+'² = '+H2+' × '+Mk+' × '+fr(vA,3)+'² = <b>'+f3(eA)+' J</b></span> &nbsp;;&nbsp; '
+    +'<span class="cE">E<sub>c</sub>(B) = '+H2+' × '+Mk+' × '+fr(vB,3)+'² = <b>'+f3(eB)+' J</b></span> &nbsp;;&nbsp; '
+    +'<b>ΔE<sub>c</sub> = E<sub>c</sub>(B) − E<sub>c</sub>(A) = '+f3(dE)+' J</b></span>';
+  var wf;
+  if(Math.abs(d)<1e-9) wf=W_('F','cF')+' = <b>0 J</b> : entre A et B la masse m repose sur le sol, <span class="vec">F</span> = <span class="vec">0</span>.';
+  else{
+    var dd=fr(Math.abs(d),3), part=(Math.max(xa,xb)>D1+1e-9)?' (<span class="vec">F</span> ne s\'exerce que jusqu\'à x = 60 cm, sur d = '+dd+' m)':'';
+    wf=W_('F','cF')+' = F × '+(part?'d':'AB')+' = '+f3(P.F)+' N × '+dd+' m = <b>'+(d<0?'−':'')+f3(Math.abs(wF))+' J</b>'+part+' : <span class="vec">F</span> est parallèle au déplacement'+(d<0?' et de sens opposé (B avant A)':' et de même sens')+'.';
+  }
+  var l2='<span class="l"><span class="cP">'+W_('P','cP')+' = 0 J</span> et <span class="cR">'+W_('R','cR')+' = 0 J</span> : table horizontale, <span class="vec">P</span> et <span class="vec">R</span> sont perpendiculaires au déplacement. &nbsp; <span class="cF">'+wf+'</span></span>';
+  var eq=(f3(dE)===f3(wF))?'=':'≈';
+  var note=eq==='≈'?' <span class="mute">(léger écart : près de x = 60 cm, la vitesse mesurée par <span class="fr"><span>M<sub>j−1</sub>M<sub>j+1</sub></span><span>2τ</span></span> est approchée)</span>':'';
+  var l3='<span class="l"><span class="eq">ΔE<sub>c</sub> = '+W_('P','cP')+' + '+W_('R','cR')+' + '+W_('F','cF')+' &nbsp; soit &nbsp; '+f3(dE)+' J '+eq+' 0 + 0 + '+(d<0?'(−'+f3(Math.abs(wF))+')':f3(wF))+' J</span>'+note+'</span>';
+  el.innerHTML=l1+l2+l3;
+}
+function refresh(n){
+  var key=n+'|'+$('pt').value+'|'+$('pt2').value+'|'+$('shBil').checked;
+  if(key===lastN) return; lastN=key;
+  table(n); bilan(n);
+  if(playing){var tw=$('tw'); tw.scrollTop=tw.scrollHeight;}
+}
+
+// ---------- affichage écran ----------
+var cv=$('cv'), ctx=cv.getContext('2d'), W=0, H=0, dpr=1;
+function fit(){var r=cv.getBoundingClientRect(); dpr=window.devicePixelRatio||1; W=Math.max(320,r.width); H=Math.max(220,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);}
+function render(){var n=Math.min(P.N,Math.floor(t/P.tau+1e-9)); if(t<=0) n=-1;
+  try{refresh(n);}catch(e){}
+  fit(); try{ctx.setTransform(dpr,0,0,dpr,0,0); draw(ctx,W,H,false);}catch(e){}}
+function loop(ts){
+  if(!playing) return;
+  var dt=last?(ts-last)/1000:0; last=ts; if(dt>0.1) dt=0.1;
+  t+=dt*(+$('slow').value); if(t>=P.tE){t=P.tE; playing=false;}
+  render(); if(playing) requestAnimationFrame(loop);
+}
+$('go').onclick=function(){ if(t>=P.tE) t=0; playing=true; last=0; requestAnimationFrame(loop); };
+$('pause').onclick=function(){ playing=false; };
+$('raz').onclick=function(){ playing=false; t=0; render(); };
+function reset(){ playing=false; t=0; readP(); render(); }
+$('M').addEventListener('change',reset); $('M').addEventListener('input',function(){var v=parseFloat(String(this.value).replace(',','.')); if(v>=20&&v<=5000) reset();});
+$('m').onchange=reset; $('tau').onchange=reset;
+$('pt').onchange=$('pt2').onchange=render;
+['shP','shR','shF','shA','shB','shBil'].forEach(function(id){$(id).onchange=render;});
+window.addEventListener('resize',render);
+
+// ---------- export des mesures : dates et positions de tous les points (CSV) ----------
+function csv(){
+  var L=['Mobile autoporteur : M = '+fmtg(P.Mg)+' g, m = '+P.mg+' g, τ = '+Math.round(P.tau*1000)+' ms','Point;t (s);x (m)'];
+  for(var j=0;j<=P.N;j++) L.push(j+';'+fr(j*P.tau,3)+';'+fr(xj(j),4));
+  return L.join('\r\n')+'\r\n';
+}
+$('exp').onclick=function(){
+  var txt=csv(), fn='tec-autoporteur-mesures.csv';
+  function show(){ $('ovtxt').value=txt; $('ov').style.display='flex'; }
+  try{
+    var b=new Blob(['﻿'+txt],{type:'text/csv;charset=utf-8'});
+    if(dlc){ dlc.save({filename:fn,data:b}).catch(function(e){ if(!e||e.code!=='declined') show(); }); }
+    else{
+      var url=URL.createObjectURL(b), a=document.createElement('a'); a.href=url; a.download=fn; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(url);},4000); show();
+    }
+  }catch(e){ show(); }
+};
+$('ovcopy').onclick=function(){ var t=$('ovtxt'); try{ navigator.clipboard.writeText(t.value).catch(function(){t.select();}); }catch(e){ t.select(); try{document.execCommand('copy');}catch(e2){} } };
+var dlc=null;
+try{ if(window.claude&&window.claude.use) window.claude.use('downloads').then(function(d){dlc=d;},function(){}); }catch(e){}
+$('ovclose').onclick=function(){ $('ov').style.display='none'; };
+
+readP(); render();
+})();
+</script>
+</body>
+</html>
