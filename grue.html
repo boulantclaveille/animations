@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travail du poids : la grue</title>
+<meta name="claude:search" content="Animation de physique pour le lycée sur le travail du poids. Une grue déplace une charge de A à D en montant, en translation horizontale puis en descendant, ou en ligne droite. Le travail du poids est calculé segment par segment (résistant, nul, moteur) puis additionné : il vaut m·g·(zA − zarrivée) quel que soit le chemin suivi.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--P:#c2185b;--T:#6a1b9a;--U:#00838f;--mot:#2e7d32;--res:#c62828}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:3px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.tr{border-width:2px}
+button.tr.on{color:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:120px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:58px}
+.vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+.main{flex:1 1 0;display:flex;gap:8px;margin:0 10px 4px;min-height:220px}
+.scene{position:relative;flex:1 1 0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.side{flex:0 0 330px;border:1px solid #cfd6e0;border-radius:10px;padding:6px 8px;overflow:auto;font-size:15px}
+.side h3{margin:2px 0 4px;font-size:15px}
+.seg{margin:0 0 5px;padding:3px 6px;border-left:4px solid var(--line);font-variant-numeric:tabular-nums}
+.seg .n{font-weight:700}
+.tot{margin-top:6px;padding:4px 6px;border:2px solid var(--ink);border-radius:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.tag{padding:0 6px;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
+.hist{font-size:14px;margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+.hist div{font-variant-numeric:tabular-nums;margin:2px 0}
+details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+@media(max-width:800px){body{height:auto;overflow:auto}.main{flex-direction:column}.scene{flex:none;height:58vh;min-height:300px}.side{flex:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Travail du poids : la grue</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="next">Point suivant ▸</button>
+  <button id="raz">Effacer</button>
+  <label class="ck">Ralenti <select id="slow"><option value="1" selected>× 1</option><option value="0.5">× 0,5</option><option value="0.25">× 0,25</option></select></label>
+  <label class="ck"><input type="checkbox" id="cStop" checked> Arrêt aux points</label>
+  <label class="ck"><input type="checkbox" id="cP" checked> <b style="color:var(--P)">Poids <span class="vec">P</span></b></label>
+  <label class="ck"><input type="checkbox" id="cT"> <b style="color:var(--T)">Tension <span class="vec">T</span></b></label>
+  <label class="ck"><input type="checkbox" id="cU" checked> <b style="color:var(--U)">Déplacement</b></label>
+  <label class="ck"><input type="checkbox" id="cTh" checked> Angle θ</label>
+  <label class="ck"><input type="checkbox" id="cZ" checked> Altitudes z</label>
+</div>
+<div class="bar">
+  <label class="sl"><span>Masse m</span><input type="range" id="m" min="100" max="2000" step="50" value="500"><output id="om"></output></label>
+  <label class="sl"><span>z<sub>B</sub> = z<sub>C</sub></span><input type="range" id="zB" min="5" max="30" step="1" value="20"><output id="ozB"></output></label>
+  <label class="sl"><span>Distance BC</span><input type="range" id="bc" min="5" max="30" step="1" value="15"><output id="obc"></output></label>
+  <label class="sl"><span>z<sub>D</sub></span><input type="range" id="zD" min="0" max="25" step="1" value="9"><output id="ozD"></output></label>
+</div>
+<div class="bar">
+  <span style="font-weight:600">Trajet :</span>
+  <button class="tr" data-k="0">1 · A → B → C → D</button>
+  <button class="tr" data-k="1">2 · A → C en ligne droite</button>
+  <button class="tr" data-k="2">3 · A → D en ligne droite</button>
+  <button class="tr" data-k="3">4 · A → B → C</button>
+  <button class="tr" data-k="4">5 · A → C → D</button>
+</div>
+<div class="main">
+  <div class="scene" id="scene"><canvas id="cv" aria-label="Grue déplaçant une charge entre les points A, B, C et D"></canvas><div id="nojs" class="nojs">L'animation ne peut pas démarrer ici (le JavaScript ne s'exécute pas).<br>Ouvrez ce lien dans Safari ou Chrome.</div></div>
+  <div class="side" id="side"></div>
+</div>
+<noscript><p style="color:#b71c1c;font-weight:700;padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<details><summary>Rappel de cours</summary>
+Le poids <span class="vec">P</span> = m<span class="vec">g</span> est une force constante (verticale, vers le bas, valeur m·g avec g = 9,81 N/kg). Sur un déplacement rectiligne de X à Y : W<sub>XY</sub>(<span class="vec">P</span>) = <span class="vec">P</span>·<span class="vec">XY</span> = P × XY × cos θ, θ étant l'angle entre <span class="vec">P</span> et <span class="vec">XY</span>. Avec un axe Oz vertical vers le haut, cela donne W<sub>XY</sub>(<span class="vec">P</span>) = m·g·(z<sub>X</sub> − z<sub>Y</sub>).
+Montée : θ = 180°, travail <b style="color:#c62828">résistant</b> (négatif). Translation horizontale : θ = 90°, travail <b>nul</b>. Descente : θ = 0°, travail <b style="color:#2e7d32">moteur</b> (positif).
+Sur un trajet brisé, on additionne les travaux de chaque segment. Le total ne dépend que des altitudes de départ et d'arrivée : le travail du poids <b>ne dépend pas du chemin suivi</b>. L'origine des altitudes est prise au point A (z<sub>A</sub> = 0 m), point de départ du centre de gravité de la charge.
+La charge monte et descend à vitesse constante : la tension <span class="vec">T</span> du câble compense alors le poids (<span class="vec">T</span> = −<span class="vec">P</span>). Échelle : la flèche du poids est proportionnelle à la masse (500 kg ↔ 3 m sur le dessin).
+</details>
+<script>
+(function(){
+var nojs=document.getElementById('nojs'); if(nojs) nojs.style.display='none';
+var $=function(id){return document.getElementById(id);};
+var cv=$('cv'), ctx=cv.getContext('2d'), scene=$('scene');
+var g=9.81;
+var COL=['#1565c0','#ef6c00','#2e7d32','#6d4c41','#7b1fa2'];
+var NAMES=['A → B → C → D','A → C en ligne droite','A → D en ligne droite','A → B → C','A → C → D'];
+var ROUTES=[['A','B','C','D'],['A','C'],['A','D'],['A','B','C'],['A','C','D']];
+var st={m:500,zB:20,bc:15,zD:9,route:-1,seg:0,s:0,running:false,waiting:false,done:false,hist:[]};
+var W=0,H=0,dpr=1,sc=10,ox=0,oy=0;
+
+function fr(x,d){ if(d===undefined)d=1; var s=x.toFixed(d); if(s==='-0'||/^-0[.,]0*$/.test(s)) s=s.replace('-',''); return s.replace('.',',').replace('-','−'); }
+function pts(){ return {A:{x:0,z:0},B:{x:0,z:st.zB},C:{x:st.bc,z:st.zB},D:{x:st.bc,z:st.zD}}; }
+function wSeg(p,q){ return st.m*g*(p.z-q.z); }
+function X(x){return ox+x*sc;} function Y(z){return oy-z*sc;}
+
+function readUI(){
+  st.m=+$('m').value; st.zB=+$('zB').value; st.bc=+$('bc').value;
+  $('zD').max=st.zB; st.zD=Math.min(+$('zD').value,st.zB); $('zD').value=st.zD;
+  $('om').textContent=st.m+' kg'; $('ozB').textContent=st.zB+' m'; $('obc').textContent=st.bc+' m'; $('ozD').textContent=st.zD+' m';
+}
+function resetRun(){ st.route=-1; st.seg=0; st.s=0; st.running=false; st.waiting=false; st.done=false; markBtns(); }
+['m','zB','bc','zD'].forEach(function(id){ $(id).addEventListener('input',function(){ readUI(); st.hist=[]; resetRun(); layout(); side(); draw(); }); });
+['cP','cT','cU','cTh','cZ'].forEach(function(id){ $(id).addEventListener('change',draw); });
+
+function markBtns(){ var b=document.querySelectorAll('.tr'); for(var i=0;i<b.length;i++){ var k=+b[i].getAttribute('data-k'); b[i].style.borderColor=COL[k]; b[i].style.color=(k===st.route)?'#fff':COL[k]; b[i].style.background=(k===st.route)?COL[k]:'#fff'; b[i].className='tr'+(k===st.route?' on':''); } }
+var tb=document.querySelectorAll('.tr');
+for(var i=0;i<tb.length;i++){ tb[i].addEventListener('click',function(){ start(+this.getAttribute('data-k')); }); }
+function start(k){ st.route=k; st.seg=0; st.s=0; st.running=true; st.waiting=false; st.done=false; markBtns(); side(); }
+$('go').onclick=function(){ if(st.route<0||st.done){ start(st.route<0?0:st.route); } else { st.running=true; st.waiting=false; } };
+$('pause').onclick=function(){ st.running=false; };
+$('next').onclick=function(){ if(st.route<0||st.done) return; st.waiting=false; st.running=true; };
+$('raz').onclick=function(){ st.hist=[]; resetRun(); side(); draw(); };
+
+function curPos(){
+  var P=pts(); if(st.route<0) return {x:0,z:0};
+  var r=ROUTES[st.route]; var a=P[r[st.seg]], b=P[r[Math.min(st.seg+1,r.length-1)]];
+  var L=Math.hypot(b.x-a.x,b.z-a.z)||1, t=Math.min(st.s/L,1);
+  return {x:a.x+(b.x-a.x)*t, z:a.z+(b.z-a.z)*t};
+}
+function step(dt){
+  if(!st.running||st.waiting||st.done||st.route<0) return;
+  var P=pts(), r=ROUTES[st.route]; var a=P[r[st.seg]], b=P[r[st.seg+1]];
+  var L=Math.hypot(b.x-a.x,b.z-a.z);
+  st.s+=5*(+$('slow').value)*dt;
+  if(st.s>=L){
+    st.s=L;
+    if(st.seg+2>=r.length){ st.done=true; st.running=false;
+      var tot=wSeg(P.A,P[r[r.length-1]]); st.hist.push({k:st.route,end:r[r.length-1],W:tot}); side(); }
+    else { st.seg++; st.s=0; if($('cStop').checked){ st.waiting=true; } side(); }
+  }
+}
+
+function layout(){
+  var r=scene.getBoundingClientRect(); dpr=window.devicePixelRatio||1;
+  W=Math.max(200,r.width); H=Math.max(150,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  var xmin=-12.5, xmax=st.bc+7, zmin=-3, zmax=st.zB+14;
+  sc=Math.min((W-30)/(xmax-xmin),(H-20)/(zmax-zmin));
+  ox=(W-(xmax-xmin)*sc)/2 - xmin*sc; oy=H-10+zmin*sc;
+}
+window.addEventListener('resize',function(){ layout(); draw(); });
+
+function arrow(x1,y1,x2,y2,col,w,lab){
+  var a=Math.atan2(y2-y1,x2-x1), L=Math.hypot(x2-x1,y2-y1); if(L<2) return;
+  var hh=Math.min(14,L*0.4);
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w||3;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2-Math.cos(a)*hh*0.8,y2-Math.sin(a)*hh*0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-hh*Math.cos(a-0.4),y2-hh*Math.sin(a-0.4)); ctx.lineTo(x2-hh*Math.cos(a+0.4),y2-hh*Math.sin(a+0.4)); ctx.closePath(); ctx.fill();
+  if(lab){ vlabel(lab,x2+8,y2,col); }
+}
+function vlabel(t,x,y,col){ ctx.fillStyle=col; ctx.font='bold 18px system-ui,Arial'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(t,x,y); var w=ctx.measureText(t).width; ctx.strokeStyle=col; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(x,y-12); ctx.lineTo(x+w,y-12); ctx.lineTo(x+w-4,y-15); ctx.stroke(); }
+
+function drawCrane(gx){
+  var mx=-7, top=st.zB+9, jib=top-1.2, CY='#b88400';
+  ctx.strokeStyle=CY; ctx.lineWidth=2;
+  // mât en treillis
+  var w=1.4, x1=X(mx-w/2), x2=X(mx+w/2);
+  ctx.beginPath(); ctx.moveTo(x1,Y(-1.3)); ctx.lineTo(x1,Y(jib)); ctx.moveTo(x2,Y(-1.3)); ctx.lineTo(x2,Y(jib)); ctx.stroke();
+  ctx.lineWidth=1.2; ctx.beginPath();
+  for(var z=-1, k=0; z<jib-0.1; z+=1.5,k++){ var za=z, zb=Math.min(z+1.5,jib); ctx.moveTo(k%2?x1:x2,Y(za)); ctx.lineTo(k%2?x2:x1,Y(zb)); ctx.moveTo(x1,Y(zb)); ctx.lineTo(x2,Y(zb)); }
+  ctx.stroke();
+  // socle
+  ctx.fillStyle='#78838f'; ctx.fillRect(X(mx-2),Y(0),4*sc,1*sc);
+  // pointe et tirants
+  ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x1,Y(jib)); ctx.lineTo(X(mx),Y(top+2.5)); ctx.lineTo(x2,Y(jib)); ctx.stroke();
+  ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(X(mx),Y(top+2.5)); ctx.lineTo(X(st.bc+5),Y(jib)); ctx.moveTo(X(mx),Y(top+2.5)); ctx.lineTo(X(-14),Y(jib)); ctx.stroke();
+  // flèche (bras)
+  ctx.lineWidth=2; var jt=jib+1;
+  ctx.beginPath(); ctx.moveTo(X(-14),Y(jib)); ctx.lineTo(X(st.bc+5),Y(jib)); ctx.moveTo(X(mx),Y(jt)); ctx.lineTo(X(st.bc+5),Y(jib)); ctx.stroke();
+  ctx.lineWidth=1; ctx.beginPath();
+  for(var x=mx+0.7; x<st.bc+4.5; x+=1.6){ var zt=jt-(x-mx)/(st.bc+5-mx); ctx.moveTo(X(x),Y(jib)); ctx.lineTo(X(x+0.8),Y(jib+zt*0+ (jt-jib)*(1-(x+0.8-mx)/(st.bc+5-mx)))); ctx.lineTo(X(x+1.6),Y(jib)); }
+  ctx.stroke();
+  // contre-flèche + contrepoids
+  ctx.fillStyle='#56606b'; ctx.fillRect(X(-14),Y(jib),3.5*sc,1.6*sc);
+  // cabine
+  ctx.fillStyle=CY; ctx.fillRect(X(mx+w/2),Y(jib),1.6*sc,1.8*sc);
+  ctx.fillStyle='#cfe8ff'; ctx.fillRect(X(mx+w/2+0.4),Y(jib-0.3),0.9*sc,0.9*sc);
+  // chariot + câble
+  ctx.fillStyle='#333'; ctx.fillRect(X(gx-0.8),Y(jib),1.6*sc,0.6*sc);
+  return jib-0.6;
+}
+
+function draw(){ try{ draw0(); }catch(e){} }
+function draw0(){
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  var P=pts(), G=curPos();
+  // sol
+  ctx.fillStyle='#eceff3'; ctx.fillRect(0,Y(-1.3),W,H-Y(-1.3)); ctx.strokeStyle='#141a22'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(0,Y(-1.3)); ctx.lineTo(W,Y(-1.3)); ctx.stroke();
+  // immeuble sous D
+  var hb=st.zD-1.3;
+  if(hb>0.05){ ctx.fillStyle='#d7dbe1'; ctx.fillRect(X(st.bc-3.5),Y(hb),7*sc,(hb+1.3)*sc-1); ctx.strokeStyle='#8a94a1'; ctx.lineWidth=1.5; ctx.strokeRect(X(st.bc-3.5),Y(hb),7*sc,(hb+1.3)*sc-1);
+    ctx.fillStyle='#aeb7c2'; for(var z=0; z<hb-1.5; z+=3){ for(var xx=-2.5; xx<3; xx+=2){ ctx.fillRect(X(st.bc+xx),Y(z+2),1*sc,1.2*sc);} } }
+  var hook=drawCrane(G.x);
+  // altitudes
+  if($('cZ').checked){
+    ctx.strokeStyle='#141a22'; ctx.lineWidth=1.5; var ax=X(-11);
+    arrow(ax,Y(0)+0, ax,Y(st.zB+4),'#141a22',1.5);
+    ctx.fillStyle='#141a22'; ctx.font='bold 16px system-ui,Arial'; ctx.textAlign='left'; ctx.fillText('z (m)',ax+6,Y(st.zB+4)+4);
+    ctx.font='14px system-ui,Arial'; ctx.textAlign='right'; ctx.setLineDash([3,4]); ctx.lineWidth=1; ctx.strokeStyle='#9aa3ae';
+    [[0,'z_A'],[st.zB,'z_B'],[st.zD,'z_D']].forEach(function(q){ ctx.beginPath(); ctx.moveTo(ax-4,Y(q[0])); ctx.lineTo(X(st.bc+3),Y(q[0])); ctx.stroke(); ctx.fillStyle='#141a22'; ctx.fillText(fr(q[0],0)+' m',ax-6,Y(q[0])+5); });
+    ctx.setLineDash([]);
+  }
+  // trajets effectués
+  st.hist.forEach(function(h){ var r=ROUTES[h.k]; ctx.strokeStyle=COL[h.k]; ctx.globalAlpha=0.55; ctx.lineWidth=2.5; ctx.setLineDash([7,6]); ctx.beginPath(); ctx.moveTo(X(P[r[0]].x),Y(P[r[0]].z)); for(var i=1;i<r.length;i++) ctx.lineTo(X(P[r[i]].x),Y(P[r[i]].z)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; });
+  // trajet en cours
+  if(st.route>=0){ var r=ROUTES[st.route]; ctx.strokeStyle=COL[st.route]; ctx.lineWidth=3.5; ctx.beginPath(); ctx.moveTo(X(P[r[0]].x),Y(P[r[0]].z)); for(var i=1;i<=st.seg;i++) ctx.lineTo(X(P[r[i]].x),Y(P[r[i]].z)); ctx.lineTo(X(G.x),Y(G.z)); ctx.stroke(); }
+  // points
+  ['A','B','C','D'].forEach(function(n){ var p=P[n], x=X(p.x), y=Y(p.z); ctx.strokeStyle='#141a22'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(x-6,y-6); ctx.lineTo(x+6,y+6); ctx.moveTo(x+6,y-6); ctx.lineTo(x-6,y+6); ctx.stroke(); ctx.fillStyle='#141a22'; ctx.font='bold 20px system-ui,Arial'; ctx.textAlign='right'; ctx.textBaseline='bottom'; ctx.fillText(n,x-6,y-4); });
+  ctx.textBaseline='alphabetic';
+  // câble
+  ctx.strokeStyle='#222'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(X(G.x),Y(hook)); ctx.lineTo(X(G.x),Y(G.z+2.1)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(G.x),Y(G.z+2.1)); ctx.lineTo(X(G.x-1.6),Y(G.z+1.3)); ctx.moveTo(X(G.x),Y(G.z+2.1)); ctx.lineTo(X(G.x+1.6),Y(G.z+1.3)); ctx.stroke();
+  // charge (centre de gravité G en G.z)
+  ctx.fillStyle='#8d6e63'; ctx.fillRect(X(G.x-1.8),Y(G.z+1.3),3.6*sc,2.6*sc); ctx.strokeStyle='#4e342e'; ctx.lineWidth=2; ctx.strokeRect(X(G.x-1.8),Y(G.z+1.3),3.6*sc,2.6*sc);
+  ctx.fillStyle='#fff'; ctx.font='bold '+Math.max(10,Math.min(16,sc*0.8))+'px system-ui,Arial'; ctx.textAlign='center'; ctx.fillText(st.m+' kg',X(G.x),Y(G.z-0.9));
+  ctx.fillStyle='#141a22'; ctx.beginPath(); ctx.arc(X(G.x),Y(G.z),3.5,0,7); ctx.fill();
+  // segment en cours : déplacement + angle
+  var seg=null; if(st.route>=0){ var rr=ROUTES[st.route]; var i0=st.done?rr.length-2:st.seg; seg={a:P[rr[i0]],b:P[rr[i0+1]],na:rr[i0],nb:rr[i0+1]}; }
+  if(seg && $('cU').checked){ arrow(X(seg.a.x),Y(seg.a.z),X(seg.b.x),Y(seg.b.z),'#00838f',3); }
+  if(seg && $('cTh').checked){
+    var dx=seg.b.x-seg.a.x, dz=seg.b.z-seg.a.z, L=Math.hypot(dx,dz);
+    if(L>0){ var th=Math.acos(-dz/L); var cx=X(seg.a.x), cy=Y(seg.a.z), R=34;
+      ctx.strokeStyle='#141a22'; ctx.lineWidth=1.5; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx,cy+R+14); ctx.stroke(); ctx.setLineDash([]);
+      var a0=Math.PI/2, a1=Math.atan2(-dz,dx); // canvas angles (y vers le bas)
+      var d=a1-a0; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI;
+      ctx.beginPath(); ctx.arc(cx,cy,R,a0,a0+d,d<0); ctx.stroke();
+      var tx='θ = '+fr(th*180/Math.PI,0)+'°'; ctx.font='bold 16px system-ui,Arial'; ctx.textAlign='left';
+      var tw=ctx.measureText(tx).width, lx=cx+R+8, ly=Math.min(cy+R*0.6,Y(-1.3)-6);
+      ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.fillRect(lx-3,ly-15,tw+6,20); ctx.fillStyle='#141a22'; ctx.fillText(tx,lx,ly); }
+  }
+  // forces au centre de gravité
+  var Lp=3*sc*st.m/500; Lp=Math.max(18,Math.min(Lp,8*sc));
+  if($('cP').checked) arrow(X(G.x),Y(G.z),X(G.x),Y(G.z)+Lp,'#c2185b',3.5,'P');
+  if($('cT').checked) arrow(X(G.x)+0,Y(G.z),X(G.x),Y(G.z)-Lp,'#6a1b9a',3.5,'T');
+  // message d'attente
+  if(st.waiting){ ctx.fillStyle='#141a22'; ctx.font='bold 16px system-ui,Arial'; ctx.textAlign='left'; ctx.fillText('Arrêt en '+ROUTES[st.route][st.seg]+' : « Point suivant ▸ » pour continuer',12,22); }
+}
+
+function nature(w){ if(Math.abs(w)<1e-6) return '<span class="tag" style="background:#5b6574">nul</span>'; return w>0?'<span class="tag" style="background:#2e7d32">moteur</span>':'<span class="tag" style="background:#c62828">résistant</span>'; }
+function kJ(w){ return fr(w/1000,1)+' kJ'; }
+function Wsub(a,b){ return 'W<sub>'+a+b+'</sub>(<span class="vec">P</span>)'; }
+function side(){
+  var P=pts(), h='';
+  h+='<h3>'+(st.route>=0?'Trajet '+(st.route+1)+' : '+NAMES[st.route]:'Choisissez un trajet')+'</h3>';
+  h+='<div style="margin-bottom:5px">P = m·g = '+st.m+' × 9,81 = <b>'+fr(st.m*g/1000,2)+' kN</b></div>';
+  if(st.route>=0){ var r=ROUTES[st.route], tot=0, n=st.done?r.length-1:st.seg;
+    for(var i=0;i<n;i++){ var a=P[r[i]], b=P[r[i+1]], w=wSeg(a,b); tot+=w;
+      var L=Math.hypot(b.x-a.x,b.z-a.z), th=Math.acos(-(b.z-a.z)/L)*180/Math.PI;
+      h+='<div class="seg" style="border-left-color:'+COL[st.route]+'"><span class="n">'+Wsub(r[i],r[i+1])+'</span> = m·g·(z<sub>'+r[i]+'</sub> − z<sub>'+r[i+1]+'</sub>)<br>= '+st.m+' × 9,81 × ('+fr(a.z,0)+' − '+fr(b.z,0)+') = <b>'+kJ(w)+'</b> '+nature(w)+'<br><small>ou P × '+r[i]+r[i+1]+' × cos θ = '+fr(st.m*g/1000,2)+' kN × '+fr(L,1)+' m × cos '+fr(th,0)+'°</small></div>'; }
+    if(n>1||st.done){ var e=r[n]; h+='<div class="tot">'+Wsub('A',e)+(n>1?' = '+r.slice(0,n).map(function(x,j){return 'W<sub>'+x+r[j+1]+'</sub>';}).join(' + '):'')+' = '+kJ(tot)+'<br><small style="font-weight:400">Vérification : m·g·(z<sub>A</sub> − z<sub>'+e+'</sub>) = '+kJ(wSeg(P.A,P[e]))+'</small></div>'; }
+    if(!st.done && n===0) h+='<div class="seg">Déplacement en cours de '+r[0]+' vers '+r[1]+'…</div>';
+  }
+  if(st.hist.length){ h+='<div class="hist"><b>Trajets effectués</b>'; st.hist.forEach(function(x){ h+='<div><span style="color:'+COL[x.k]+';font-weight:700">'+(x.k+1)+' · '+NAMES[x.k]+'</span> : '+Wsub('A',x.end)+' = <b>'+kJ(x.W)+'</b></div>'; }); h+='</div>'; }
+  $('side').innerHTML=h;
+}
+
+var last=0;
+function loop(t){ var dt=last?Math.min(0.05,(t-last)/1000):0; last=t; step(dt); draw(); requestAnimationFrame(loop); }
+readUI(); markBtns(); layout(); side(); draw(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
