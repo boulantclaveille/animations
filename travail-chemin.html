@@ -76,7 +76,7 @@ details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{curs
 Une force <b>constante</b> <span class="vec">F</span> dont le point d'application M va de A à B effectue le travail W<sub>AB</sub>(<span class="vec">F</span>) = <span class="vec">F</span>·<span class="vec">AB</span> = ‖<span class="vec">F</span>‖ × AB × cos α, en joules (J), α étant l'angle entre <span class="vec">F</span> et <span class="vec">AB</span>.
 0° ≤ α &lt; 90° : travail <b style="color:#2e7d32">moteur</b> ; α = 90° : travail <b>nul</b> ; 90° &lt; α ≤ 180° : travail <b style="color:#c62828">résistant</b>. Le travail est maximal quand <span class="vec">F</span> et <span class="vec">AB</span> sont colinéaires de même sens, minimal (le plus négatif) quand ils sont de sens contraires.
 Le long d'un trajet quelconque, on découpe le chemin en petits déplacements δ<span class="vec">ℓ</span> et on additionne les petits travaux <span class="vec">F</span>·δ<span class="vec">ℓ</span> : pour une force constante, la somme vaut toujours <span class="vec">F</span>·<span class="vec">AB</span>. Le travail d'une force constante <b>ne dépend pas du chemin suivi</b>, seulement des points de départ et d'arrivée.
-La distance AB se saisit dans les réglages ; on peut aussi déplacer A (tout le segment) ou B (direction et longueur de AB) à la souris ou au doigt. La force garde toujours l'angle α choisi avec <span class="vec">AB</span>. Quand on valide la distance AB, l'échelle s'adapte automatiquement : le pas du quadrillage est indiqué en bas à droite, avec la flèche d'échelle des forces. Le barregraphe à droite montre le travail W(A→M) au cours du déplacement (de −F·AB à +F·AB), la ligne pointillée marquant W<sub>AB</sub>.
+La distance AB se saisit dans les réglages ; on peut aussi déplacer A (tout le segment) ou B (direction et longueur de AB) à la souris ou au doigt. La force garde toujours l'angle α choisi avec <span class="vec">AB</span>. Quand on valide la distance AB, l'échelle s'adapte automatiquement : le pas du quadrillage est indiqué en bas à droite, avec la flèche d'échelle des forces, elle aussi adaptée automatiquement à la valeur de F pour que la flèche reste bien visible. Le barregraphe à droite montre le travail W(A→M) au cours du déplacement (de −F·AB à +F·AB), la ligne pointillée marquant W<sub>AB</sub>.
 </details>
 <script>
 document.getElementById('nojs').style.display='none';
@@ -103,17 +103,22 @@ function dir(){var L=dAB()||1;return {x:(B.x-A.x)/L,y:(B.y-A.y)/L}}
 function px(p){return {x:OX+p.x*S,y:OY-p.y*S}}
 function toW(x,y){return {x:(x-OX)/S,y:(OY-y)/S}}
 function clampP(p,mpx){mpx=mpx||20;var a=toW(mpx,H-mpx),b=toW(W-BGW-mpx,mpx);return {x:Math.max(a.x,Math.min(b.x,p.x)),y:Math.max(a.y,Math.min(b.y,p.y))}}
-function kF(){return Math.min(W-BGW,H)*0.24/100} // px par newton (indépendant de l'échelle des longueurs)
+function FSC(){ // échelle des forces automatique : v newtons <-> U pixels, avec F entre 1,4 U et 3,5 U
+  var U=Math.max(26,0.1*Math.min(W-BGW,H)),n=[],e,i;for(e=-2;e<=5;e++){n.push(Math.pow(10,e));n.push(2*Math.pow(10,e));n.push(5*Math.pow(10,e))}
+  for(i=0;i<n.length;i++)if(F/n[i]<=3.5)return {v:n[i],U:U};return {v:n[n.length-1],U:U}}
+function kF(){var q=FSC();return q.U/q.v} // px par newton
 /* Mise en page : choisit l'échelle S pour que AB, les trajets et les flèches occupent au mieux la zone */
 function layout(d,u){
   if(!(d>0))d=dAB();if(!u)u=dir();
   if(Math.abs(u.y)<0.08){var a=25*Math.PI/180;u={x:Math.cos(a),y:Math.sin(a)}} // A et B jamais à la même ordonnée
   A={x:0,y:0};B={x:d*u.x,y:d*u.y};
-  var pts=[A,B],k,i;for(k=1;k<=4;k++)pts=pts.concat(geom(k));
+  var pts=[A,B],k,i,it;for(k=1;k<=4;k++)pts=pts.concat(geom(k));
   var x1=1e9,x2=-1e9,y1=1e9,y2=-1e9;for(i=0;i<pts.length;i++){x1=Math.min(x1,pts[i].x);x2=Math.max(x2,pts[i].x);y1=Math.min(y1,pts[i].y);y2=Math.max(y2,pts[i].y)}
-  var pad=Math.max(40,F*kF()*0.75),aw=W-BGW-2*pad,ah=H-2*pad-20;
-  S=Math.max(1e-6,Math.min(aw/Math.max(x2-x1,1e-6),ah/Math.max(y2-y1,1e-6)));
-  OX=pad+(aw-(x2-x1)*S)/2-x1*S;OY=H-pad-20-(ah-(y2-y1)*S)/2+y1*S;
+  // la pointe de F (dessinée en chaque point du trajet) doit rester dans le cadre : on réserve sa place en pixels
+  var fl=F*kF()+22,t=Math.atan2(u.y,u.x)+al*Math.PI/180,fx=fl*Math.cos(t),fy=fl*Math.sin(t),pad=30,aw=W-BGW-2*pad,ah=H-2*pad-20;
+  S=Math.max(1e-6,Math.min((aw-Math.abs(fx))/Math.max(x2-x1,1e-6),(ah-Math.abs(fy))/Math.max(y2-y1,1e-6)));
+  var wpx=(x2-x1)*S+Math.abs(fx),hpx=(y2-y1)*S+Math.abs(fy);
+  OX=pad+(aw-wpx)/2+Math.max(0,-fx)-x1*S;OY=H-pad-20-(ah-hpx)/2-Math.max(0,-fy)+y1*S;
   var st=[0.01,0.02,0.05,0.1,0.2,0.25,0.5,1,2,5,10,20,50];GRID=st[st.length-1];
   for(i=st.length-1;i>=0;i--)if(st[i]*S>=38)GRID=st[i];
   SPEED=d/3;
@@ -252,9 +257,9 @@ function draw(){try{
   if(cur&&(cur.s>0||manual)){boxTxt('W(A→M) = '+fr(M.w,1)+' J',pM.x+18,pM.y-28,cur?COL[cur.k]:'#141a22',16)}
   if(manual&&!cur.fin)boxTxt('Faites glisser M jusqu\'à B',10,22,COL[5],15);
   // échelles (toujours visibles)
-  var k=kF(),fs=[5,10,20,50][0],ls,gl=GRID*S;[5,10,20,50].forEach(function(v){if(v*k<=110)fs=v});ls=fs*k;var bw=Math.max(ls,gl+50),x0=W-BGW-bw-18,y0=H-46;
+  var k=kF(),fq=FSC(),fs=fq.v,ls=fq.U,gl=GRID*S;var bw=Math.max(ls,gl+50),x0=W-BGW-bw-18,y0=H-46;
   ctx.save();ctx.fillStyle='rgba(255,255,255,0.9)';ctx.strokeStyle='#cfd6e0';ctx.fillRect(x0-10,y0-24,bw+20,64);ctx.strokeRect(x0-10,y0-24,bw+20,64);ctx.restore();
-  arrow({x:x0,y:y0},{x:x0+ls,y:y0},'#c2185b',3);txt(fs+' N',x0+ls/2,y0-13,'#c2185b',14,'center');
+  arrow({x:x0,y:y0},{x:x0+ls,y:y0},'#c2185b',3);txt(fdist(fs)+' N',x0+ls/2,y0-13,'#c2185b',14,'center');
   ctx.save();ctx.strokeStyle='#141a22';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0+22);ctx.lineTo(x0+gl,y0+22);ctx.moveTo(x0,y0+17);ctx.lineTo(x0,y0+27);ctx.moveTo(x0+gl,y0+17);ctx.lineTo(x0+gl,y0+27);ctx.stroke();ctx.restore();
   txt(fdist(GRID)+' m',x0+gl+8,y0+22,'#141a22',13,'left');
   bargraph(M.w,L);
@@ -302,7 +307,7 @@ function setBtns(){var b=document.querySelectorAll('button.tr');for(var i=0;i<b.
 
 /* ---------- réglages ---------- */
 function readP(){F=+$('F').value;al=+$('al').value;$('oF').textContent=F+' N';$('oal').textContent=al+'°'}
-$('F').oninput=$('al').oninput=function(){readP();reset(false)};
+$('F').oninput=$('al').oninput=function(){readP();layout(dAB(),dir());reset(false)};
 $('d').onchange=function(){var v=parseFloat(String(this.value).replace(',','.'));if(!(v>0)){this.value=dAB().toFixed(1);return}layout(Math.min(1000,Math.max(0.01,v)),dir());reset(false)};
 $('d').onkeydown=function(e){if(e.key==='Enter')this.blur()};
 $('dok').onclick=function(){$('d').onchange()};
