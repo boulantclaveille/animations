@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le toboggan : énergies potentielle et cinétique</title>
+<meta name="claude:search" content="Animation de physique pour le lycée : un enfant descend un toboggan sans frottement, du point A d altitude réglable au point B au sol. Toboggan droit ou incurvé, angle de la pente, poids et réaction du support, bargraphes de l énergie potentielle et de l énergie cinétique. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--P:#c2185b;--R:#00838f;--V:#1565c0;--Ep:#e65100;--Ec:#2e7d32;--Em:#6a1b9a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:3px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:140px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:58px}
+.vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 2px}
+.main{flex:1 1 0;display:flex;margin:0 10px 4px;min-height:260px}
+.scene{position:relative;flex:1 1 0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.msg{font-weight:700;color:#b71c1c}
+details{font-size:14px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+details p{margin:3px 0}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+@media(max-width:800px){body{height:auto;overflow:auto}.scene{flex:none;height:62vh;min-height:320px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Le toboggan</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="rst">Recommencer</button>
+  <label class="ck">Toboggan <select id="type"><option value="0" selected>pente droite</option><option value="1">incurvé</option></select></label>
+  <label class="ck">Ralenti <select id="slow"><option value="1">× 1</option><option value="0.5" selected>× 1/2</option><option value="0.2">× 1/5</option></select></label>
+</div>
+<div class="bar">
+  <label class="sl"><span>z<sub>A</sub></span><input type="range" id="za" min="1" max="10" step="0.5" value="4"><output id="oza"></output></label>
+  <label class="sl"><span>d</span><input type="range" id="d" min="2" max="20" step="0.5" value="8"><output id="od"></output></label>
+  <label class="sl"><span>m</span><input type="range" id="m" min="20" max="80" step="5" value="40"><output id="om"></output></label>
+  <span id="oal" style="font-weight:700"></span>
+</div>
+<div class="bar">
+  <label class="ck"><input type="checkbox" id="cP" checked> <b style="color:var(--P)">Poids <span class="vec">P</span></b></label>
+  <label class="ck"><input type="checkbox" id="cR" checked> <b style="color:var(--R)">Réaction du support <span class="vec">R</span></b></label>
+  <label class="ck"><input type="checkbox" id="cVal" checked> Valeurs</label>
+  <label class="ck"><input type="checkbox" id="cEm"> <b style="color:var(--Em)">Énergie mécanique</b></label>
+</div>
+<div class="main">
+  <div class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="nojs" id="nojs">Le JavaScript ne s'exécute pas ici.<br>Ouvrez ce lien dans Safari ou Chrome.</div>
+    <noscript><div class="nojs">Le JavaScript est désactivé : ouvrez ce lien dans Safari ou Chrome.</div></noscript>
+  </div>
+</div>
+<details>
+  <summary>Rappel de cours</summary>
+  <p>Référence des altitudes : z<sub>B</sub> = 0 m au niveau du sol. g = 9,81 N/kg. Départ en A sans vitesse initiale. Aucun frottement : la réaction <span class="vec">R</span> du support est perpendiculaire au toboggan, son travail est nul.</p>
+  <p>E<sub>p</sub> = m × g × z ; E<sub>c</sub> = <span class="frac"><span>1</span><span>2</span></span> × m × ‖<span class="vec">v</span>‖<sup>2</sup> ; E<sub>m</sub> = E<sub>p</sub> + E<sub>c</sub> se conserve. En B : ‖<span class="vec">v</span><sub>B</sub>‖ = √(2 × g × z<sub>A</sub>), quel que soit le toboggan.</p>
+  <p>Angle de la pente : tan α = <span class="frac"><span>z<sub>A</sub></span><span>d</span></span>. Pente droite : ‖<span class="vec">R</span>‖ = m × g × cos α. Toboggan incurvé : α est l'angle de la droite (AB) (en pointillés) ; ‖<span class="vec">R</span>‖ varie avec la pente et la courbure, elle est la plus grande en B où le toboggan devient horizontal. Les flèches <span class="vec">P</span> et <span class="vec">R</span> sont à la même échelle.</p>
+</details>
+<script>
+(function(){
+document.getElementById('nojs').style.display='none';
+var g=9.81, NS=1200;
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'), ctx=cv.getContext('2d'), scene=$('scene');
+var W=0,H=0,dpr=1, L={};
+var st={s:0,v:0,run:false,done:false,last:0};
+var tab=null;
+
+function fr(x,d){return x.toFixed(d).replace('.',',')}
+function P(){return {za:+$('za').value,d:+$('d').value,m:+$('m').value,type:+$('type').value}}
+
+/* ---------- profil du toboggan : z(x), z'(x), z''(x) ---------- */
+function prof(x,p){
+  var u=x/p.d, z=p.za*(1-u), z1=-p.za/p.d, z2=0;
+  if(p.type===1){ // toboggan incurvé : raide en A, horizontal en B
+    z=p.za*(1-u)*(1-u); z1=-2*p.za/p.d*(1-u); z2=2*p.za/(p.d*p.d);
+  }
+  return {z:z,z1:z1,z2:z2};
+}
+function build(){
+  var p=P(),  xs=[0], ss=[0], prev=prof(0,p);
+  for(var i=1;i<=NS;i++){
+    var x=p.d*i/NS, q=prof(x,p), dx=p.d/NS;
+    ss.push(ss[i-1]+Math.sqrt(dx*dx+(q.z-prev.z)*(q.z-prev.z))); xs.push(x); prev=q;
+  }
+  tab={p:p,xs:xs,ss:ss,S:ss[NS]};
+}
+function xOfS(s){
+  var a=0,b=NS,ss=tab.ss;
+  if(s<=0)return 0; if(s>=tab.S)return tab.p.d;
+  while(b-a>1){var c=(a+b)>>1; if(ss[c]<=s)a=c; else b=c}
+  var f=(s-ss[a])/(ss[b]-ss[a]); return tab.xs[a]+f*(tab.xs[b]-tab.xs[a]);
+}
+function stateAt(){
+  var p=tab.p, x=xOfS(st.s), q=prof(x,p), k=Math.sqrt(1+q.z1*q.z1);
+  var z=Math.max(0,q.z), v=st.done?Math.sqrt(2*g*p.za):Math.sqrt(Math.max(0,2*g*(p.za-z)));
+  var cos=1/k, kap=q.z2/(k*k*k), R=p.m*(g*cos+v*v*kap);
+  return {x:x,z:z,z1:q.z1,v:v,R:R,tx:1/k,tz:q.z1/k};
+}
+
+/* ---------- géométrie de l'écran ---------- */
+function layout(){
+  var r=scene.getBoundingClientRect();
+  dpr=window.devicePixelRatio||1; W=Math.max(200,r.width); H=Math.max(200,r.height);
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var p=tab.p, em=$('cEm').checked;
+  L.barW=Math.min(90,W*0.065); L.gap=22;
+  var nb=em?3:2;
+  L.bars=W-(nb*(L.barW+L.gap)+20);
+  var areaW=L.bars-30, left=120, right=50;      // marges pour cotes
+  L.ground=H-56; var top=48;
+  L.k=Math.min((areaW-left-right)/(p.d+1.5),(L.ground-top)/p.za);
+  L.x0=left+Math.max(0,((areaW-left-right)-(p.d+1.5)*L.k)/2);
+}
+function X(x){return L.x0+x*L.k}
+function Z(z){return L.ground-z*L.k}
+
+/* ---------- dessin ---------- */
+function arrow(x1,y1,dx,dy,col,lab){
+  var len=Math.sqrt(dx*dx+dy*dy); if(len<2)return;
+  var ux=dx/len,uy=dy/len,x2=x1+dx,y2=y1+dy,hl=Math.min(14,len*.45);
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-ux*hl*.8,y2-uy*hl*.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-ux*hl-uy*hl*.5,y2-uy*hl+ux*hl*.5);ctx.lineTo(x2-ux*hl+uy*hl*.5,y2-uy*hl-ux*hl*.5);ctx.closePath();ctx.fill();
+  if(lab){ctx.font='bold 18px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    var lx=x2+ux*14+uy*14,ly=y2+uy*14-ux*14;ctx.fillText(lab,lx,ly+2);
+    ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(lx-6,ly-11);ctx.lineTo(lx+6,ly-11);ctx.lineTo(lx+3,ly-14);ctx.stroke();}
+}
+function draw(){
+  var p=tab.p, s=stateAt();
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  var gx0=10, gx1=L.bars-20;
+  // sol
+  ctx.fillStyle='#eef1e6'; ctx.fillRect(gx0,L.ground,gx1-gx0,H-L.ground);
+  ctx.strokeStyle='#5d6b3a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(gx0,L.ground);ctx.lineTo(gx1,L.ground);ctx.stroke();
+  // structure : échelle sous A + poteaux
+  ctx.strokeStyle='#8a94a3';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(X(0)-6,Z(p.za));ctx.lineTo(X(0)-6,L.ground);ctx.moveTo(X(0)-26,Z(p.za)+8);ctx.lineTo(X(0)-26,L.ground);ctx.stroke();
+  ctx.lineWidth=2;ctx.beginPath();
+  var nr=Math.max(2,Math.floor((L.ground-Z(p.za))/22));
+  for(var i=1;i<nr;i++){var y=L.ground-i*(L.ground-Z(p.za))/nr;ctx.moveTo(X(0)-26,y);ctx.lineTo(X(0)-6,y)}
+  ctx.stroke();
+  // plateforme de départ
+  ctx.lineWidth=5;ctx.strokeStyle='#37474f';ctx.beginPath();ctx.moveTo(X(0)-30,Z(p.za));ctx.lineTo(X(0),Z(p.za));ctx.stroke();
+  // remplissage sous le toboggan
+  ctx.beginPath();ctx.moveTo(X(0),L.ground);
+  for(var j=0;j<=NS;j+=4){var q=prof(tab.xs[j],p);ctx.lineTo(X(tab.xs[j]),Z(Math.max(0,q.z)))}
+  ctx.lineTo(X(p.d),L.ground);ctx.closePath();ctx.fillStyle='rgba(42,111,219,.07)';ctx.fill();
+  // surface du toboggan
+  ctx.beginPath();
+  for(j=0;j<=NS;j+=2){q=prof(tab.xs[j],p);var px=X(tab.xs[j]),py=Z(Math.max(0,q.z));if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}
+  ctx.strokeStyle='#e53935';ctx.lineWidth=6;ctx.lineJoin='round';ctx.stroke();
+  // zone d'arrivée
+  ctx.fillStyle='#ffe082';ctx.fillRect(X(p.d)-4,L.ground-7,Math.max(40,1.3*L.k),7);
+  ctx.strokeStyle='#b28704';ctx.lineWidth=1.5;ctx.strokeRect(X(p.d)-4,L.ground-7,Math.max(40,1.3*L.k),7);
+  // droite (AB) et angle alpha
+  var al=Math.atan(p.za/p.d);
+  ctx.setLineDash([7,6]);ctx.strokeStyle='#37474f';ctx.lineWidth=1.6;
+  if(p.type===1){ctx.beginPath();ctx.moveTo(X(0),Z(p.za));ctx.lineTo(X(p.d),L.ground);ctx.stroke();}
+  ctx.setLineDash([]);
+  var ra=Math.max(45,Math.min(90,p.d*L.k*0.25));
+  ctx.strokeStyle='#283593';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X(p.d),L.ground,ra,Math.PI,Math.PI+al,false);ctx.stroke();
+  ctx.fillStyle='#283593';ctx.font='bold 20px system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';
+  ctx.fillText('α',X(p.d)-ra*Math.cos(al/2)-6,L.ground-ra*Math.sin(al/2)+6);
+  // points A, B
+  ctx.fillStyle='#141a22';ctx.font='bold 20px system-ui,sans-serif';
+  ctx.beginPath();ctx.arc(X(0),Z(p.za),5,0,7);ctx.fill();ctx.beginPath();ctx.arc(X(p.d),L.ground,5,0,7);ctx.fill();
+  ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('A',X(0)+4,Z(p.za)-30);
+  ctx.textBaseline='top';ctx.fillText('B',X(p.d),L.ground+6);
+  // cotes : zA (à gauche), d (sous le sol)
+  var cx=X(0)-62;
+  ctx.strokeStyle='#5b6574';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx,Z(p.za));ctx.lineTo(cx,L.ground);ctx.stroke();
+  tick(cx,Z(p.za),0);tick(cx,L.ground,0);
+  ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(cx-6,Z(p.za));ctx.lineTo(X(0)-30,Z(p.za));ctx.stroke();ctx.setLineDash([]);
+  ctx.save();ctx.translate(cx-12,(Z(p.za)+L.ground)/2);ctx.rotate(-Math.PI/2);ctx.fillStyle='#141a22';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  sub([['z',0],['A',1],[' = '+fr(p.za,1)+' m',0]],0,0,17);ctx.restore();
+  var dy=L.ground+34;
+  ctx.beginPath();ctx.moveTo(X(0),dy);ctx.lineTo(X(p.d),dy);ctx.stroke();tick(X(0),dy,1);tick(X(p.d),dy,1);
+  ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(0),L.ground);ctx.lineTo(X(0),dy+6);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#141a22';ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  var dl='d = '+fr(p.d,1)+' m', tw=ctx.measureText(dl).width;
+  ctx.fillStyle='#eef1e6';ctx.fillRect((X(0)+X(p.d))/2-tw/2-5,dy-10,tw+10,20);ctx.fillStyle='#141a22';ctx.fillText(dl,(X(0)+X(p.d))/2,dy);
+  ctx.textAlign='left';ctx.textBaseline='top';ctx.font='bold 16px system-ui,sans-serif';ctx.fillStyle='#5d6b3a';
+  ctx.textAlign='center';sub([['sol : z = z',0],['B',1],[' = 0 m',0]],gx1-85,L.ground+6,16);
+  // l'enfant
+  var r=Math.max(8,Math.min(14,L.k*0.2)), nx=-s.tz, nz=s.tx; // normale (repère z vers le haut)
+  var tx=s.tx, tz=s.tz, hx=X(s.x)+nx*r*0.5, hy=Z(s.z)-nz*r*0.5;   // hanche
+  function pt(a,b){return [hx+tx*a+nx*b, hy-(tz*a+nz*b)]}
+  ctx.lineCap='round';ctx.strokeStyle='#1565c0';ctx.lineWidth=r*0.8;
+  var k1=pt(1.6*r,0.5*r),f1=pt(2.6*r,0.1*r);
+  ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(k1[0],k1[1]);ctx.lineTo(f1[0],f1[1]);ctx.stroke();      // jambes
+  var sh=pt(-0.3*r,2.0*r);ctx.strokeStyle='#ff8f00';ctx.lineWidth=r*1.1;
+  ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(sh[0],sh[1]);ctx.stroke();                               // buste
+  var hd=pt(-0.35*r,2.9*r);ctx.fillStyle='#ffcc80';ctx.beginPath();ctx.arc(hd[0],hd[1],r*0.65,0,7);ctx.fill();
+  ctx.strokeStyle='#141a22';ctx.lineWidth=1.2;ctx.stroke();ctx.lineCap='butt';
+  var G=pt(0.2*r,1.0*r), bx=G[0], by=G[1];
+  ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(bx,by,3.5,0,7);ctx.fill();
+  // forces (même échelle : ‖P‖ max = 80 kg)
+  var kF=0.16*(L.ground-30)/(80*g), msg='';
+  if($('cP').checked)arrow(bx,by,0,p.m*g*kF,'#c2185b','P');
+  if($('cR').checked){
+    var Rl=Math.max(-0.42*H,Math.min(s.R*kF,0.42*H));arrow(bx,by,nx*Rl,-nz*Rl,'#00838f','R');
+  }
+  if(msg){ctx.fillStyle='#b71c1c';ctx.font='bold 15px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
+    msg.split(' ;').forEach(function(t,i){ctx.fillText(t,14,10+i*20)});}
+  // valeurs
+  if($('cVal').checked){
+    var Ep=p.m*g*s.z, Ec=0.5*p.m*s.v*s.v;
+    var lines=[['z = '+fr(s.z,2)+' m','#141a22'],['‖v‖ = '+fr(s.v,2)+' m/s','#1565c0']];
+    if($('cP').checked)lines.push(['‖P‖ = '+Math.round(p.m*g)+' N','#c2185b']);
+    if($('cR').checked)lines.push(['‖R‖ = '+Math.round(Math.abs(s.R))+' N','#00838f']);
+    ctx.font='bold 17px system-ui,sans-serif';ctx.textAlign='right';ctx.textBaseline='top';
+    lines.forEach(function(l,i){ctx.fillStyle=l[1];ctx.fillText(l[0],L.bars-30,10+i*22)});
+  }
+  drawBars(p,s);
+}
+function sub(parts,x,y,fs){ // texte avec indices, centré en x
+  var tw=0,ws=[];parts.forEach(function(q){ctx.font='bold '+(q[1]?Math.round(fs*0.7):fs)+'px system-ui,sans-serif';var w=ctx.measureText(q[0]).width;ws.push(w);tw+=w});
+  var al=ctx.textAlign;ctx.textAlign='left';var cx=x-tw/2;
+  parts.forEach(function(q,i){ctx.font='bold '+(q[1]?Math.round(fs*0.7):fs)+'px system-ui,sans-serif';ctx.fillText(q[0],cx,y+(q[1]?fs*0.35:0));cx+=ws[i]});ctx.textAlign=al;
+}
+function tick(x,y,vert){ctx.beginPath();if(vert){ctx.moveTo(x,y-6);ctx.lineTo(x,y+6)}else{ctx.moveTo(x-6,y);ctx.lineTo(x+6,y)}ctx.stroke()}
+function drawBars(p,s){
+  var Ep=p.m*g*s.z, Ec=0.5*p.m*s.v*s.v, Em=p.m*g*p.za;
+  var x0=L.bars, top=60, bot=L.ground, h=bot-top, bw=L.barW, gap=L.gap;
+  ctx.strokeStyle='#cfd6e0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0-12,8);ctx.lineTo(x0-12,H-8);ctx.stroke();
+  var bars=[['Ep',Ep,'#e65100'],['Ec',Ec,'#2e7d32']]; if($('cEm').checked)bars.push(['Em',Ep+Ec,'#6a1b9a']);
+  ctx.setLineDash([4,4]);ctx.strokeStyle='#9aa5b4';ctx.beginPath();ctx.moveTo(x0-4,top);ctx.lineTo(x0+bars.length*(bw+gap),top);ctx.stroke();ctx.setLineDash([]);
+    bars.forEach(function(b,i){
+    var x=x0+i*(bw+gap)+gap/2, hh=Math.max(0,Math.min(1.02,b[1]/Em))*h;
+    ctx.fillStyle='#f3f5f8';ctx.fillRect(x,top,bw,h);
+    ctx.fillStyle=b[2];ctx.fillRect(x,bot-hh,bw,hh);
+    ctx.strokeStyle='#8a94a3';ctx.lineWidth=1.2;ctx.strokeRect(x,top,bw,h);
+    ctx.fillStyle=b[2];ctx.font='bold 20px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.fillText(b[0].charAt(0),x+bw/2-5,bot+6);ctx.font='bold 14px system-ui,sans-serif';ctx.fillText(b[0].charAt(1),x+bw/2+7,bot+14);
+    if($('cVal').checked){ctx.font='bold 16px system-ui,sans-serif';ctx.textBaseline='bottom';
+      ctx.fillText(Math.round(b[1])+' J',x+bw/2,bot-hh-3);}
+  });
+}
+
+/* ---------- mouvement ---------- */
+function step(dt){
+  var sub=Math.ceil(dt/0.002), h=dt/sub, p=tab.p;
+  for(var i=0;i<sub;i++){
+    var q=prof(xOfS(st.s),p), sin=q.z1/Math.sqrt(1+q.z1*q.z1);
+    st.v+=-g*sin*h; st.s+=st.v*h;
+    if(st.s>=tab.S){st.s=tab.S;st.done=true;st.run=false;ui();break}
+    if(st.s<0){st.s=0;st.v=0}
+  }
+}
+function loop(t){
+  if(!st.run)return;
+  var dt=Math.min(0.05,(t-st.last)/1000); st.last=t;
+  step(dt*(+$('slow').value));
+  safeDraw();
+  if(st.run)requestAnimationFrame(loop);
+}
+function ui(){
+  $('go').disabled=st.run||st.done; $('pause').disabled=!st.run;
+  $('go').textContent=(st.s>0&&!st.done)?'Reprendre':'Lancer';
+}
+function reset(){st.s=0;st.v=0;st.run=false;st.done=false;ui();safeDraw()}
+function readouts(){
+  var p=P();
+  $('oza').textContent=fr(p.za,1)+' m'; $('od').textContent=fr(p.d,1)+' m'; $('om').textContent=p.m+' kg';
+  $('oal').innerHTML='α = '+fr(Math.atan(p.za/p.d)*180/Math.PI,1)+' °';
+}
+function safeDraw(){try{draw()}catch(e){if(window.console)console.log(e)}}
+function rebuild(){readouts();build();layout();reset()}
+
+$('go').onclick=function(){if(st.done)return;st.run=true;st.last=performance.now();ui();requestAnimationFrame(loop)};
+$('pause').onclick=function(){st.run=false;ui()};
+$('rst').onclick=reset;
+['za','d','type'].forEach(function(id){$(id).addEventListener('input',rebuild);$(id).addEventListener('change',rebuild)});
+$('m').addEventListener('input',function(){readouts();build();safeDraw()});
+['cP','cR','cVal'].forEach(function(id){$(id).addEventListener('change',safeDraw)});
+$('cEm').addEventListener('change',function(){layout();safeDraw()});
+window.addEventListener('resize',function(){layout();safeDraw()});
+readouts();build();layout();ui();safeDraw();
+})();
+</script>
+</body>
+</html>
