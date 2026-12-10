@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Travail d'une force constante : le chemin suivi</title>
+<meta name="claude:search" content="Animation de physique pour le lycée sur le travail d'une force constante. Un point M va de A à B par différents trajets (direct, en équerre, arc, zigzag ou à la main) et le travail cumulé s'affiche le long du chemin. On règle la valeur et la direction de la force et on déplace A et B. Le travail W = F·AB·cos α ne dépend pas du chemin suivi.">
+<style>
+:root{--ink:#141a22;--mute:#5b6574;--line:#d9dee6;--acc:#2a6fdb;--F:#c2185b;--AB:#141a22;--AM:#00838f;--Fp:#6a1b9a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:3px 10px}
+.bar strong{font-size:18px;margin-right:4px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+button.tr{font-weight:600;border-width:2px}
+button.tr.on{color:#fff}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
+select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl span{font-weight:600}.sl input{width:110px;accent-color:var(--acc)}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:50px}
+.vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
+.res{font-size:16px;gap:2px 22px}
+.res b{font-variant-numeric:tabular-nums}
+.tag{padding:1px 8px;border-radius:6px;color:#fff;font-weight:700}
+.scene{position:relative;flex:1 1 0;min-height:200px;margin:0 10px 4px;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden}
+.scene canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
+.nojs{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+#hist{font-size:15px}
+#hist span{white-space:nowrap;margin-right:16px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Travail d'une force constante</strong>
+  <button class="go" id="go">Lancer</button>
+  <button id="pause">Pause</button>
+  <button id="rep">Répéter</button>
+  <button id="raz">Effacer les trajets</button>
+  <label class="ck">Ralenti <select id="slow"><option value="1" selected>× 1</option><option value="0.5">× 0,5</option><option value="0.25">× 0,25</option></select></label>
+  <label class="ck"><input type="checkbox" id="cF" checked> <b style="color:var(--F)">Force <span class="vec">F</span></b></label>
+  <label class="ck"><input type="checkbox" id="cAB" checked> <b>Déplacement <span class="vec">AB</span></b></label>
+  <label class="ck"><input type="checkbox" id="cAl" checked> Angle α</label>
+  <label class="ck"><input type="checkbox" id="cFp"> <b style="color:var(--Fp)">Composante de <span class="vec">F</span> selon AB</b></label>
+  <label class="ck"><input type="checkbox" id="cAM"> <b style="color:var(--AM)"><span class="vec">AM</span></b></label>
+  <label class="ck"><input type="checkbox" id="cT" checked> Trajets effectués</label>
+</div>
+<div class="bar">
+  <label class="sl"><span>Valeur F</span><input type="range" id="F" min="10" max="100" step="5" value="50"><output id="oF"></output></label>
+  <label class="sl"><span>Direction de <span class="vec">F</span></span><input type="range" id="th" min="-180" max="180" step="5" value="-30"><output id="oth"></output></label>
+  <span style="font-weight:600">Trajet :</span>
+  <button class="tr" data-k="0">1 · direct</button>
+  <button class="tr" data-k="1">2 · horiz. puis vert.</button>
+  <button class="tr" data-k="2">3 · vert. puis horiz.</button>
+  <button class="tr" data-k="3">4 · arc</button>
+  <button class="tr" data-k="4">5 · zigzag</button>
+  <button class="tr" data-k="5">6 · à la main</button>
+</div>
+<div class="scene" id="scene"><canvas id="cv" aria-label="Point M allant de A à B par différents trajets sous l'action d'une force constante"></canvas><div id="nojs" class="nojs">L'animation ne peut pas démarrer ici (le JavaScript ne s'exécute pas).<br>Ouvrez ce lien dans Safari ou Chrome.</div></div>
+<noscript><p style="color:#b71c1c;font-weight:700;padding:0 10px">Ouvrez ce lien dans Safari ou Chrome.</p></noscript>
+<div class="bar res" id="res"></div>
+<div class="bar" id="hist"></div>
+<details><summary>Rappel de cours</summary>
+Une force <b>constante</b> <span class="vec">F</span> dont le point d'application M va de A à B effectue le travail W<sub>AB</sub>(<span class="vec">F</span>) = <span class="vec">F</span>·<span class="vec">AB</span> = ‖<span class="vec">F</span>‖ × AB × cos α, en joules (J), α étant l'angle entre <span class="vec">F</span> et <span class="vec">AB</span>.
+0° ≤ α &lt; 90° : travail <b style="color:#2e7d32">moteur</b> ; α = 90° : travail <b>nul</b> ; 90° &lt; α ≤ 180° : travail <b style="color:#c62828">résistant</b>. Le travail est maximal quand <span class="vec">F</span> et <span class="vec">AB</span> sont colinéaires de même sens, minimal (le plus négatif) quand ils sont de sens contraires.
+Le long d'un trajet quelconque, on découpe le chemin en petits déplacements δ<span class="vec">ℓ</span> et on additionne les petits travaux <span class="vec">F</span>·δ<span class="vec">ℓ</span> : pour une force constante, la somme vaut toujours <span class="vec">F</span>·<span class="vec">AB</span>. Le travail d'une force constante <b>ne dépend pas du chemin suivi</b>, seulement des points de départ et d'arrivée.
+On peut déplacer A et B à la souris ou au doigt. Échelles : quadrillage de 1 m ; la flèche d'échelle en bas à droite donne la correspondance des forces.
+</details>
+<script>
+document.getElementById('nojs').style.display='none';
+(function(){
+var $=function(i){return document.getElementById(i)};
+var cv=$('cv'),ctx=cv.getContext('2d'),scene=$('scene');
+var COL=['#2e7d32','#1565c0','#ef6c00','#6a1b9a','#00838f','#8d6e00'];
+var NOM=['direct','horizontal puis vertical','vertical puis horizontal','arc','zigzag','à la main'];
+var W=0,H=0,S=40,dpr=1;
+var A={x:2.5,y:2},B={x:9.5,y:4.5};
+var F=50,th=-30;
+var cur=null;          // trajet en cours {k,pts,cum,len,s,segW:[]}
+var done=[];           // trajets effectués {k,pts,W,segW}
+var playing=false,last=0,drag=null,manual=false;
+var SPEED=2.2;         // m/s à ralenti x1
+
+function fr(x,d){var s=x.toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace('.',',').replace(/^-/,'−')}
+function Fx(){return F*Math.cos(th*Math.PI/180)}
+function Fy(){return F*Math.sin(th*Math.PI/180)}
+function wm(){return W/S}function hm(){return H/S}
+function px(p){return {x:p.x*S,y:H-p.y*S}}
+function toW(x,y){return {x:x/S,y:(H-y)/S}}
+function clampP(p,m){m=m||0.4;return {x:Math.max(m,Math.min(wm()-m,p.x)),y:Math.max(m,Math.min(hm()-m,p.y))}}
+
+function fit(){
+  var r=scene.getBoundingClientRect();dpr=window.devicePixelRatio||1;
+  W=Math.max(10,r.width);H=Math.max(10,r.height);
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  S=Math.min(W/14,H/7.5);
+  A=clampP(A,0.8);B=clampP(B,0.8);
+  draw();
+}
+
+/* ---------- trajets ---------- */
+function geom(k){
+  var dx=B.x-A.x,dy=B.y-A.y,L=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/L,ny=dx/L,p=[],i,t;
+  if(k===0)p=[A,B];
+  else if(k===1)p=[A,{x:B.x,y:A.y},B];
+  else if(k===2)p=[A,{x:A.x,y:B.y},B];
+  else if(k===3){
+    var cx=(A.x+B.x)/2,cy=(A.y+B.y)/2,R=L/2,a0=Math.atan2(A.y-cy,A.x-cx),best=null;
+    for(var sg=-1;sg<=1;sg+=2){var q=[],out=0;
+      for(i=0;i<=80;i++){t=a0+sg*Math.PI*i/80;var P={x:cx+R*Math.cos(t),y:cy+R*Math.sin(t)};
+        if(P.x<0.3||P.y<0.3||P.x>wm()-0.3||P.y>hm()-0.3)out++;q.push(P)}
+      if(!best||out<best.out)best={q:q,out:out}}
+    p=best.q.map(function(P){return clampP(P,0.3)});p[0]=A;p[p.length-1]=B;
+  }
+  else if(k===4){
+    var h=Math.max(1,Math.min(2.2,L*0.3));p=[A];
+    var sx=[0.15,0.35,0.55,0.75,0.92],sy=[1,-1,1,-1,0.6];
+    for(i=0;i<sx.length;i++)p.push(clampP({x:A.x+dx*sx[i]+nx*h*sy[i],y:A.y+dy*sx[i]+ny*h*sy[i]},0.3));
+    p.push(B);
+  }
+  return p;
+}
+function build(pts){ // rééchantillonne finement et calcule abscisse curviligne + travail cumulé
+  var q=[pts[0]],seg=[0],i,j;
+  for(i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.ceil(d/0.03));
+    for(j=1;j<=n;j++){q.push({x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n});seg.push(i-1)}}
+  var cum=[0],w=[0],fx=Fx(),fy=Fy();
+  for(i=1;i<q.length;i++){var ex=q[i].x-q[i-1].x,ey=q[i].y-q[i-1].y;cum.push(cum[i-1]+Math.hypot(ex,ey));w.push(w[i-1]+fx*ex+fy*ey)}
+  return {q:q,seg:seg,cum:cum,w:w,len:cum[cum.length-1]};
+}
+function start(k){
+  manual=(k===5);
+  var pts=manual?[A]:geom(k);
+  cur={k:k,pts:pts,b:build(pts),s:0,fin:false};
+  playing=!manual;last=0;
+  setBtns();
+  if(playing)requestAnimationFrame(loop);
+  draw();
+}
+function idxAt(s){var c=cur.b.cum,lo=0,hi=c.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(c[m]<=s)lo=m;else hi=m}return lo}
+function posAt(s){var b=cur.b,i=idxAt(s);if(i>=b.q.length-1)return {p:b.q[b.q.length-1],w:b.w[b.w.length-1],i:b.q.length-1};
+  var f=(s-b.cum[i])/((b.cum[i+1]-b.cum[i])||1);
+  return {p:{x:b.q[i].x+(b.q[i+1].x-b.q[i].x)*f,y:b.q[i].y+(b.q[i+1].y-b.q[i].y)*f},w:b.w[i]+(b.w[i+1]-b.w[i])*f,i:i}}
+function segWorks(pts){var r=[],fx=Fx(),fy=Fy();for(var i=1;i<pts.length;i++)r.push(fx*(pts[i].x-pts[i-1].x)+fy*(pts[i].y-pts[i-1].y));return r}
+function finish(){
+  cur.fin=true;playing=false;
+  var Wt=cur.b.w[cur.b.w.length-1];
+  done.push({k:cur.k,q:cur.b.q,W:Wt,seg:(cur.k===1||cur.k===2)?segWorks(cur.pts):null});
+  hist();
+}
+function loop(ts){
+  if(!playing)return;
+  if(!last)last=ts;var dt=Math.min(0.05,(ts-last)/1000);last=ts;
+  cur.s+=dt*SPEED*(+$('slow').value);
+  if(cur.s>=cur.b.len){cur.s=cur.b.len;finish()}
+  draw();
+  if(playing)requestAnimationFrame(loop);
+}
+
+/* ---------- dessin ---------- */
+function arrow(a,b,col,w,dash){
+  var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(L<2)return;
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w||3;ctx.lineCap='round';
+  if(dash&&ctx.setLineDash)ctx.setLineDash(dash);
+  var hl=Math.min(15,L*0.45),ux=dx/L,uy=dy/L;
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x-ux*hl*0.8,b.y-uy*hl*0.8);ctx.stroke();if(ctx.setLineDash)ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-ux*hl-uy*hl*0.45,b.y-uy*hl+ux*hl*0.45);ctx.lineTo(b.x-ux*hl+uy*hl*0.45,b.y-uy*hl-ux*hl*0.45);ctx.closePath();ctx.fill();ctx.restore();
+}
+function vlab(x,y,L,col,size){ // lettre(s) surmontée(s) d'une flèche
+  size=size||17;ctx.save();ctx.fillStyle=col;ctx.strokeStyle=col;ctx.font='bold '+size+'px system-ui,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  var w=ctx.measureText(L).width;ctx.fillText(L,x,y);
+  var ay=y-size*0.95;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-w/2,ay);ctx.lineTo(x+w/2,ay);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+w/2+1,ay);ctx.lineTo(x+w/2-4,ay-3.5);ctx.lineTo(x+w/2-4,ay+3.5);ctx.closePath();ctx.fill();ctx.restore();
+}
+function txt(s,x,y,col,size,al,bold){ctx.save();ctx.fillStyle=col;ctx.font=(bold===false?'':'bold ')+(size||15)+'px system-ui,Arial,sans-serif';ctx.textAlign=al||'left';ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function boxTxt(s,x,y,col,size){ctx.save();ctx.font='bold '+(size||16)+'px system-ui,Arial,sans-serif';var w=ctx.measureText(s).width;
+  x=Math.max(4,Math.min(W-w-14,x));y=Math.max(14,Math.min(H-14,y));
+  ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(x-5,y-13,w+10,26);ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(x-5,y-13,w+10,26);
+  ctx.fillStyle=col;ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
+function kF(){return S*3.6/100} // px par newton : 100 N <-> 3,6 m de quadrillage
+function poly(q,col,w,dash){if(q.length<2)return;ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash&&ctx.setLineDash)ctx.setLineDash(dash);
+  ctx.beginPath();var p=px(q[0]);ctx.moveTo(p.x,p.y);for(var i=1;i<q.length;i++){p=px(q[i]);ctx.lineTo(p.x,p.y)}ctx.stroke();ctx.restore()}
+function forceAt(P,col,w){var p=px(P),k=kF();var e={x:p.x+Fx()*k,y:p.y-Fy()*k};arrow(p,e,col,w||4);return e}
+
+function draw(){try{
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  // quadrillage 1 m
+  ctx.strokeStyle='#edf0f4';ctx.lineWidth=1;ctx.beginPath();
+  for(var x=0;x<=wm();x++){ctx.moveTo(x*S+0.5,0);ctx.lineTo(x*S+0.5,H)}
+  for(var y=0;y<=hm();y++){ctx.moveTo(0,H-y*S+0.5);ctx.lineTo(W,H-y*S+0.5)}ctx.stroke();
+  var pA=px(A),pB=px(B),dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);
+  // trajets effectués
+  if($('cT').checked)for(var i=0;i<done.length;i++){if(cur&&cur.fin&&done[i].q===cur.b.q)continue;poly(done[i].q,COL[done[i].k],2.5,[7,5])}
+  // trajet en cours
+  if(cur){var c=COL[cur.k];
+    if(!manual)poly(cur.b.q,c,1.5,[3,5]);
+    var b=cur.b,n=idxAt(cur.s);poly(b.q.slice(0,n+1).concat([posAt(cur.s).p]),c,4)}
+  // vecteur AB
+  if($('cAB').checked){arrow(pA,pB,'#141a22',2.5,[10,6]);
+    var mx=(pA.x+pB.x)/2,my=(pA.y+pB.y)/2,nx=dy/L,ny=dx/L;vlab(mx+nx*22,my+ny*22+6,'AB','#141a22')}
+  // force en A et angle α
+  var al=Math.acos(Math.max(-1,Math.min(1,(Fx()*dx+Fy()*dy)/(F*L||1))))*180/Math.PI;
+  if($('cAl').checked){
+    var eA=forceAt(A,'rgba(194,24,91,0.45)',3);
+    var aF=Math.atan2(-Fy(),Fx()),aAB=Math.atan2(-dy,dx),d=aF-aAB;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+    var r=Math.min(46,L*S*0.3);ctx.save();ctx.strokeStyle='#e65100';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(pA.x,pA.y,r,aAB,aAB+d,d<0);ctx.stroke();ctx.restore();
+    var am=aAB+d/2;txt('α = '+fr(al,0)+'°',pA.x+Math.cos(am)*(r+30),pA.y+Math.sin(am)*(r+14),'#e65100',16,'center');
+  }
+  // points A et B
+  [[A,'A'],[B,'B']].forEach(function(o){var p=px(o[0]);ctx.save();ctx.fillStyle='#fff';ctx.strokeStyle='#141a22';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(p.x,p.y,8,0,2*Math.PI);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#141a22';ctx.beginPath();ctx.arc(p.x,p.y,3,0,2*Math.PI);ctx.fill();ctx.restore();
+    txt(o[1],p.x-14,p.y+18,'#141a22',19,'center')});
+  // point M
+  var M=cur?posAt(cur.s):{p:A,w:0},pM=px(M.p);
+  if($('cAM').checked&&cur){arrow(pA,pM,'#00838f',2.5);var amx=M.p.x-A.x,amy=M.p.y-A.y;if(Math.hypot(amx,amy)>0.5)vlab((pA.x+pM.x)/2-12,(pA.y+pM.y)/2-8,'AM','#00838f',15)}
+  if($('cFp').checked&&L>0){var k=kF(),fp=(Fx()*dx+Fy()*dy)/L,ex={x:pM.x+fp*dx/L*k,y:pM.y-fp*dy/L*k},eF={x:pM.x+Fx()*k,y:pM.y-Fy()*k};
+    ctx.save();ctx.strokeStyle='#9e9e9e';ctx.lineWidth=1.2;if(ctx.setLineDash)ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(eF.x,eF.y);ctx.lineTo(ex.x,ex.y);ctx.stroke();ctx.restore();
+    arrow(pM,ex,'#6a1b9a',3.5)}
+  if($('cF').checked){var eM=forceAt(M.p,'#c2185b',4.5);vlab(eM.x+(Fx()>=0?14:-14),eM.y+(Fy()>=0?-6:20),'F','#c2185b',19)}
+  ctx.save();ctx.fillStyle=cur?COL[cur.k]:'#141a22';ctx.beginPath();ctx.arc(pM.x,pM.y,9,0,2*Math.PI);ctx.fill();ctx.restore();
+  txt('M',pM.x+13,pM.y+15,cur?COL[cur.k]:'#141a22',16);
+  if(cur&&(cur.s>0||manual)){boxTxt('W(A→M) = '+fr(M.w,1)+' J',pM.x+18,pM.y-28,cur?COL[cur.k]:'#141a22',16)}
+  if(manual&&!cur.fin)boxTxt('Faites glisser M jusqu\'à B',10,22,COL[5],15);
+  // échelles (toujours visibles)
+  var k=kF(),ls=20*k,bw=Math.max(ls,S+40),x0=W-bw-18,y0=H-46;
+  ctx.save();ctx.fillStyle='rgba(255,255,255,0.9)';ctx.strokeStyle='#cfd6e0';ctx.fillRect(x0-10,y0-24,bw+20,64);ctx.strokeRect(x0-10,y0-24,bw+20,64);ctx.restore();
+  arrow({x:x0,y:y0},{x:x0+ls,y:y0},'#c2185b',3);txt('20 N',x0+ls/2,y0-13,'#c2185b',14,'center');
+  ctx.save();ctx.strokeStyle='#141a22';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0+22);ctx.lineTo(x0+S,y0+22);ctx.moveTo(x0,y0+17);ctx.lineTo(x0,y0+27);ctx.moveTo(x0+S,y0+17);ctx.lineTo(x0+S,y0+27);ctx.stroke();ctx.restore();
+  txt('1 m',x0+S+8,y0+22,'#141a22',13,'left');
+  res(al,L);
+}catch(e){}}
+
+/* ---------- résultats ---------- */
+function res(al,L){
+  var Wab=F*L*Math.cos(al*Math.PI/180),nat,cl;
+  if(Math.abs(al-90)<0.5){nat='nul';cl='#555'}else if(al<90){nat='moteur';cl='#2e7d32'}else{nat='résistant';cl='#c62828'}
+  $('res').innerHTML='<span>‖<span class="vec">F</span>‖ = <b>'+F+' N</b></span><span>AB = <b>'+fr(L,2)+' m</b></span><span>α = <b>'+fr(al,0)+'°</b></span><span>cos α = <b>'+fr(Math.cos(al*Math.PI/180),3)+'</b></span>'+
+   '<span>W<sub>AB</sub>(<span class="vec">F</span>) = ‖<span class="vec">F</span>‖ × AB × cos α = <b style="font-size:18px">'+fr(Wab,1)+' J</b></span><span class="tag" style="background:'+cl+'">travail '+nat+'</span>';
+}
+function hist(){
+  if(!done.length){$('hist').innerHTML='<span style="color:#5b6574">Choisissez un trajet : le travail calculé le long du chemin s\'affiche ici pour comparer les trajets.</span>';return}
+  var h='<b style="margin-right:10px">Travail le long du trajet :</b>';
+  for(var i=0;i<done.length;i++){var d=done[i],s='';
+    if(d.seg)s=fr(d.seg[0],1)+(d.seg[1]<0?' − ':' + ')+fr(Math.abs(d.seg[1]),1)+' = ';
+    h+='<span style="color:'+COL[d.k]+'"><b>'+(d.k+1)+' · '+NOM[d.k]+'</b> : W = '+s+fr(d.W,1)+' J</span>'}
+  $('hist').innerHTML=h;
+}
+function reset(keepCur){done=[];if(!keepCur){cur=null;playing=false;manual=false}hist();setBtns();draw()}
+function setBtns(){var b=document.querySelectorAll('button.tr');for(var i=0;i<b.length;i++){var k=+b[i].getAttribute('data-k'),on=cur&&cur.k===k;
+  b[i].style.borderColor=COL[k];b[i].style.background=on?COL[k]:'#fff';b[i].style.color=on?'#fff':COL[k]}}
+
+/* ---------- réglages ---------- */
+function readP(){F=+$('F').value;th=+$('th').value;$('oF').textContent=F+' N';$('oth').textContent=(th<0?'−':'')+Math.abs(th)+'°'}
+$('F').oninput=$('th').oninput=function(){readP();reset(false)};
+['cF','cAB','cAl','cFp','cAM','cT'].forEach(function(i){$(i).onchange=draw});
+var tb=document.querySelectorAll('button.tr');
+for(var i=0;i<tb.length;i++)tb[i].onclick=function(){start(+this.getAttribute('data-k'))};
+$('go').onclick=function(){if(!cur||cur.fin)start(cur?cur.k:0);else if(!manual&&!playing){playing=true;last=0;requestAnimationFrame(loop)}};
+$('pause').onclick=function(){playing=false};
+$('rep').onclick=function(){start(cur?cur.k:0)};
+$('raz').onclick=function(){reset(false)};
+
+/* ---------- glisser A, B, M ---------- */
+function ptr(e){var r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
+function near(p,P,rad){var q=px(P);return Math.hypot(p.x-q.x,p.y-q.y)<rad}
+function down(e){var p=ptr(e);
+  if(manual&&cur&&!cur.fin&&near(p,posAt(cur.s).p,34))drag='M';
+  else if(near(p,B,26))drag='B';else if(near(p,A,26))drag='A';else drag=null;
+  if(drag){e.preventDefault();if(cv.setPointerCapture&&e.pointerId!==undefined)try{cv.setPointerCapture(e.pointerId)}catch(x){}}}
+function move(e){if(!drag)return;e.preventDefault();var p=toW(ptr(e).x,ptr(e).y);
+  if(drag==='M'){p=clampP(p,0.1);var last=cur.pts[cur.pts.length-1];if(Math.hypot(p.x-last.x,p.y-last.y)<0.05)return;
+    if(Math.hypot(p.x-B.x,p.y-B.y)<0.3){p={x:B.x,y:B.y}}
+    cur.pts.push(p);cur.b=build(cur.pts);cur.s=cur.b.len;
+    if(p.x===B.x&&p.y===B.y){drag=null;finish()}draw();return}
+  p=clampP(p,0.5);if(drag==='A')A=p;else B=p;reset(false)}
+function up(){drag=null}
+if(window.PointerEvent){cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}
+else{cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
+  var tw=function(f){return function(e){if(e.touches&&e.touches[0]){var t=e.touches[0];f({clientX:t.clientX,clientY:t.clientY,preventDefault:function(){e.preventDefault()}})}else up()}};
+  cv.addEventListener('touchstart',tw(down),{passive:false});cv.addEventListener('touchmove',tw(move),{passive:false});cv.addEventListener('touchend',up)}
+
+window.addEventListener('resize',fit);
+readP();hist();setBtns();fit();
+})();
+</script>
+</body>
+</html>
