@@ -77,7 +77,7 @@ details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{curs
 Le poids <span class="vec">P</span> = m<span class="vec">g</span> est une force constante (verticale, vers le bas, valeur m·g avec g = 9,81 N/kg). Sur un déplacement rectiligne de X à Y : W<sub>XY</sub>(<span class="vec">P</span>) = <span class="vec">P</span>·<span class="vec">XY</span> = P × XY × cos θ, θ étant l'angle entre <span class="vec">P</span> et <span class="vec">XY</span>. Avec un axe Oz vertical vers le haut, cela donne W<sub>XY</sub>(<span class="vec">P</span>) = m·g·(z<sub>X</sub> − z<sub>Y</sub>).
 Montée : θ = 180°, travail <b style="color:#c62828">résistant</b> (négatif). Translation horizontale : θ = 90°, travail <b>nul</b>. Descente : θ = 0°, travail <b style="color:#2e7d32">moteur</b> (positif).
 Sur un trajet brisé, on additionne les travaux de chaque segment. Le total ne dépend que des altitudes de départ et d'arrivée : le travail du poids <b>ne dépend pas du chemin suivi</b>. L'origine des altitudes est prise au point A (z<sub>A</sub> = 0 m), point de départ du centre de gravité de la charge.
-La charge monte et descend à vitesse constante : la tension <span class="vec">T</span> du câble compense alors le poids (<span class="vec">T</span> = −<span class="vec">P</span>). Échelle : la flèche du poids est proportionnelle à la masse (500 kg ↔ 3 m sur le dessin).
+La charge monte et descend à vitesse constante : la tension <span class="vec">T</span> du câble compense alors le poids (<span class="vec">T</span> = −<span class="vec">P</span>). Le barregraphe à droite suit le travail du poids W(A→G) = m·g·(z<sub>A</sub> − z<sub>G</sub>) pendant le déplacement (en rouge quand il est négatif ; la barre grandit pendant une montée, où le travail est résistant, et raccourcit pendant une descente, où il est moteur), la ligne pointillée marquant le travail attendu à l'arrivée. Échelle : la flèche du poids est proportionnelle à la masse (500 kg ↔ 3 m sur le dessin).
 </details>
 <script>
 (function(){
@@ -89,7 +89,7 @@ var COL=['#1565c0','#ef6c00','#2e7d32','#6d4c41','#7b1fa2'];
 var NAMES=['A → B → C → D','A → C en ligne droite','A → D en ligne droite','A → B → C','A → C → D'];
 var ROUTES=[['A','B','C','D'],['A','C'],['A','D'],['A','B','C'],['A','C','D']];
 var st={m:500,zB:20,bc:15,zD:9,route:-1,seg:0,s:0,running:false,waiting:false,done:false,hist:[]};
-var W=0,H=0,dpr=1,sc=10,ox=0,oy=0;
+var W=0,H=0,dpr=1,sc=10,ox=0,oy=0,BGW=140;
 
 function fr(x,d){ if(d===undefined)d=1; var s=x.toFixed(d); if(s==='-0'||/^-0[.,]0*$/.test(s)) s=s.replace('-',''); return s.replace('.',',').replace('-','−'); }
 function pts(){ return {A:{x:0,z:0},B:{x:0,z:st.zB},C:{x:st.bc,z:st.zB},D:{x:st.bc,z:st.zD}}; }
@@ -138,8 +138,9 @@ function layout(){
   W=Math.max(200,r.width); H=Math.max(150,r.height);
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
   var xmin=-12.5, xmax=st.bc+7, zmin=-3, zmax=st.zB+14;
-  sc=Math.min((W-30)/(xmax-xmin),(H-20)/(zmax-zmin));
-  ox=(W-(xmax-xmin)*sc)/2 - xmin*sc; oy=H-10+zmin*sc;
+  BGW=W<520?100:140; var WA=W-BGW;
+  sc=Math.min((WA-30)/(xmax-xmin),(H-20)/(zmax-zmin));
+  ox=(WA-(xmax-xmin)*sc)/2 - xmin*sc; oy=H-10+zmin*sc;
 }
 window.addEventListener('resize',function(){ layout(); draw(); });
 
@@ -236,10 +237,29 @@ function draw0(){
   var Lp=3*sc*st.m/500; Lp=Math.max(18,Math.min(Lp,8*sc));
   if($('cP').checked) arrow(X(G.x),Y(G.z),X(G.x),Y(G.z)+Lp,'#c2185b',3.5,'P');
   if($('cT').checked) arrow(X(G.x)+0,Y(G.z),X(G.x),Y(G.z)-Lp,'#6a1b9a',3.5,'T');
+  bargraph(G);
   // message d'attente
   if(st.waiting){ ctx.fillStyle='#141a22'; ctx.font='bold 16px system-ui,Arial'; ctx.textAlign='left'; ctx.fillText('Arrêt en '+ROUTES[st.route][st.seg]+' : « Point suivant ▸ » pour continuer',12,22); }
 }
 
+function bargraph(G){
+  var x0=W-BGW, top=50, bot=H-52, half=(bot-top)/1.25, mid=top+0.2*half, Wm=st.m*g*st.zB, w=-st.m*g*G.z;
+  var yv=function(v){ return mid-Math.max(-1.05,Math.min(0.2,v/Wm))*half; };
+  ctx.fillStyle='#fafbfc'; ctx.fillRect(x0,0,BGW,H); ctx.strokeStyle='#cfd6e0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0+0.5,0); ctx.lineTo(x0+0.5,H); ctx.stroke();
+  ctx.fillStyle='#141a22'; ctx.font='bold 13px system-ui,Arial'; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.fillText('Travail du poids',x0+BGW/2,15); ctx.fillText('W(A→G) en kJ',x0+BGW/2,31);
+  var bx=x0+(BGW<130?40:56), bw=BGW<130?28:38;
+  ctx.strokeStyle='#9aa6b5'; ctx.fillStyle='#5b6574'; ctx.font='11px system-ui,Arial'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  [-1,-0.75,-0.5,-0.25,0].forEach(function(f){ var y=Math.round(yv(f*Wm))+0.5; ctx.beginPath(); ctx.moveTo(bx-4,y); ctx.lineTo(bx+bw+4,y); ctx.stroke(); ctx.fillText(fr(f*Wm/1000,0),bx-6,y); });
+  var col=Math.abs(w)<1e-6?'#5b6574':(w>0?'#2e7d32':'#c62828'), y0=yv(0), y1=yv(w);
+  ctx.globalAlpha=0.85; ctx.fillStyle=col; ctx.fillRect(bx,Math.min(y0,y1),bw,Math.max(1,Math.abs(y1-y0))); ctx.globalAlpha=1;
+  ctx.strokeStyle='#141a22'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(bx-8,y0); ctx.lineTo(bx+bw+8,y0); ctx.stroke();
+  if(st.route>=0){ var r=ROUTES[st.route], e=r[r.length-1], we=wSeg(pts().A,pts()[e]), ya=yv(we);
+    ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(bx-10,ya); ctx.lineTo(bx+bw+10,ya); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle='#141a22'; ctx.font='bold 12px system-ui,Arial'; ctx.textAlign='left'; ctx.fillText('W',bx+bw+11,ya-6); ctx.font='9px system-ui,Arial'; ctx.fillText('A'+e,bx+bw+22,ya-3); }
+  ctx.textBaseline='alphabetic'; ctx.textAlign='center'; ctx.fillStyle=col; ctx.font='bold 17px system-ui,Arial'; ctx.fillText(fr(w/1000,1)+' kJ',x0+BGW/2,H-22);
+  
+}
 function nature(w){ if(Math.abs(w)<1e-6) return '<span class="tag" style="background:#5b6574">nul</span>'; return w>0?'<span class="tag" style="background:#2e7d32">moteur</span>':'<span class="tag" style="background:#c62828">résistant</span>'; }
 function kJ(w){ return fr(w/1000,1)+' kJ'; }
 function Wsub(a,b){ return 'W<sub>'+a+b+'</sub>(<span class="vec">P</span>)'; }
