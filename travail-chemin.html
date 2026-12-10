@@ -21,7 +21,9 @@ label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-sp
 select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
 .sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sl span{font-weight:600}.sl input{width:130px;accent-color:var(--acc)}
-.sl #d{width:64px;text-align:right;font:inherit;font-size:16px;font-weight:700;min-height:32px;border:1px solid #9aa6b5;border-radius:8px;padding:0 6px}
+.abbox{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700;font-size:16px;background:#fff8d6;border:2px solid #e0a800;border-radius:10px;padding:2px 8px}
+.abbox input{width:78px;text-align:right;font:inherit;font-size:18px;font-weight:700;min-height:34px;border:2px solid #141a22;border-radius:6px;padding:0 6px;background:#fff;color:#141a22}
+.abbox button{min-height:34px}
 .sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:50px}
 .vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
 .res{font-size:16px;gap:2px 22px}
@@ -51,9 +53,10 @@ details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{curs
   <label class="ck"><input type="checkbox" id="cT" checked> Trajets effectués</label>
 </div>
 <div class="bar">
+  <label class="abbox">Distance AB = <input type="text" id="d" value="7,0" inputmode="decimal" autocomplete="off" title="Tapez la distance AB en mètres (1 à 10 m)"> m <button type="button" id="dok">OK</button></label>
   <label class="sl"><span>Valeur F</span><input type="range" id="F" min="10" max="100" step="5" value="50"><output id="oF"></output></label>
   <label class="sl"><span>Angle α entre <span class="vec">AB</span> et <span class="vec">F</span></span><input type="range" id="al" min="0" max="180" step="5" value="50"><output id="oal"></output></label>
-  <label class="sl"><span>Distance AB</span><input type="text" id="d" value="7,0" inputmode="decimal" title="Distance AB en mètres (1 à 10 m)"> <span>m</span></label>
+
 </div>
 <div class="bar">
   <span style="font-weight:600">Trajet :</span>
@@ -275,6 +278,7 @@ function readP(){F=+$('F').value;al=+$('al').value;$('oF').textContent=F+' N';$(
 $('F').oninput=$('al').oninput=function(){readP();placeB(dAB(),dir());reset(false)};
 $('d').onchange=function(){var v=parseFloat(String(this.value).replace(',','.'));if(!(v>0)){this.value=dAB().toFixed(1);return}placeB(Math.min(10,Math.max(1,v)),dir());reset(false)};
 $('d').onkeydown=function(e){if(e.key==='Enter')this.blur()};
+$('dok').onclick=function(){$('d').onchange()};
 ['cF','cAB','cAl','cFp','cAM','cT'].forEach(function(i){$(i).onchange=draw});
 var tb=document.querySelectorAll('button.tr');
 for(var i=0;i<tb.length;i++)tb[i].onclick=function(){start(+this.getAttribute('data-k'))};
