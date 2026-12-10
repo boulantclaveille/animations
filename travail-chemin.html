@@ -20,7 +20,8 @@ button.tr.on{color:#fff}
 label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap}
 select{font:inherit;min-height:32px;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 6px}
 .sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.sl span{font-weight:600}.sl input{width:110px;accent-color:var(--acc)}
+.sl span{font-weight:600}.sl input{width:130px;accent-color:var(--acc)}
+.sl #d{width:64px;text-align:right;font:inherit;font-size:16px;font-weight:700;min-height:32px;border:1px solid #9aa6b5;border-radius:8px;padding:0 6px}
 .sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:50px}
 .vec{position:relative;display:inline-block;line-height:1}.vec::before{content:"→";position:absolute;top:-.72em;left:0;right:0;text-align:center;font-size:.8em}
 .res{font-size:16px;gap:2px 22px}
@@ -51,11 +52,14 @@ details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{curs
 </div>
 <div class="bar">
   <label class="sl"><span>Valeur F</span><input type="range" id="F" min="10" max="100" step="5" value="50"><output id="oF"></output></label>
-  <label class="sl"><span>Direction de <span class="vec">F</span></span><input type="range" id="th" min="-180" max="180" step="5" value="-30"><output id="oth"></output></label>
+  <label class="sl"><span>Angle α entre <span class="vec">AB</span> et <span class="vec">F</span></span><input type="range" id="al" min="0" max="180" step="5" value="50"><output id="oal"></output></label>
+  <label class="sl"><span>Distance AB</span><input type="text" id="d" value="7,0" inputmode="decimal" title="Distance AB en mètres (1 à 10 m)"> <span>m</span></label>
+</div>
+<div class="bar">
   <span style="font-weight:600">Trajet :</span>
   <button class="tr" data-k="0">1 · direct</button>
-  <button class="tr" data-k="1">2 · horiz. puis vert.</button>
-  <button class="tr" data-k="2">3 · vert. puis horiz.</button>
+  <button class="tr" data-k="1">2 · horizontal puis vertical</button>
+  <button class="tr" data-k="2">3 · vertical puis horizontal</button>
   <button class="tr" data-k="3">4 · arc</button>
   <button class="tr" data-k="4">5 · zigzag</button>
   <button class="tr" data-k="5">6 · à la main</button>
@@ -68,7 +72,7 @@ details{font-size:13px;color:var(--mute);padding:0 10px 4px}details summary{curs
 Une force <b>constante</b> <span class="vec">F</span> dont le point d'application M va de A à B effectue le travail W<sub>AB</sub>(<span class="vec">F</span>) = <span class="vec">F</span>·<span class="vec">AB</span> = ‖<span class="vec">F</span>‖ × AB × cos α, en joules (J), α étant l'angle entre <span class="vec">F</span> et <span class="vec">AB</span>.
 0° ≤ α &lt; 90° : travail <b style="color:#2e7d32">moteur</b> ; α = 90° : travail <b>nul</b> ; 90° &lt; α ≤ 180° : travail <b style="color:#c62828">résistant</b>. Le travail est maximal quand <span class="vec">F</span> et <span class="vec">AB</span> sont colinéaires de même sens, minimal (le plus négatif) quand ils sont de sens contraires.
 Le long d'un trajet quelconque, on découpe le chemin en petits déplacements δ<span class="vec">ℓ</span> et on additionne les petits travaux <span class="vec">F</span>·δ<span class="vec">ℓ</span> : pour une force constante, la somme vaut toujours <span class="vec">F</span>·<span class="vec">AB</span>. Le travail d'une force constante <b>ne dépend pas du chemin suivi</b>, seulement des points de départ et d'arrivée.
-On peut déplacer A et B à la souris ou au doigt. Échelles : quadrillage de 1 m ; la flèche d'échelle en bas à droite donne la correspondance des forces.
+La distance AB se saisit dans les réglages ; on peut aussi déplacer A (tout le segment) ou B (direction et longueur de AB) à la souris ou au doigt. La force garde toujours l'angle α choisi avec <span class="vec">AB</span>. Échelles : quadrillage de 1 m ; la flèche d'échelle en bas à droite donne la correspondance des forces.
 </details>
 <script>
 document.getElementById('nojs').style.display='none';
@@ -78,16 +82,30 @@ var cv=$('cv'),ctx=cv.getContext('2d'),scene=$('scene');
 var COL=['#2e7d32','#1565c0','#ef6c00','#6a1b9a','#00838f','#8d6e00'];
 var NOM=['direct','horizontal puis vertical','vertical puis horizontal','arc','zigzag','à la main'];
 var W=0,H=0,S=40,dpr=1;
-var A={x:2.5,y:2},B={x:9.5,y:4.5};
-var F=50,th=-30;
+var A={x:3,y:2.5},B={x:10,y:2.5};
+var F=50,al=50;
 var cur=null;          // trajet en cours {k,pts,cum,len,s,segW:[]}
 var done=[];           // trajets effectués {k,pts,W,segW}
 var playing=false,last=0,drag=null,manual=false;
 var SPEED=2.2;         // m/s à ralenti x1
 
 function fr(x,d){var s=x.toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace('.',',').replace(/^-/,'−')}
-function Fx(){return F*Math.cos(th*Math.PI/180)}
-function Fy(){return F*Math.sin(th*Math.PI/180)}
+function th(){return Math.atan2(B.y-A.y,B.x-A.x)+al*Math.PI/180} // direction de F = direction de AB tournée de α
+function Fx(){return F*Math.cos(th())}
+function Fy(){return F*Math.sin(th())}
+function dAB(){return Math.hypot(B.x-A.x,B.y-A.y)}
+function placeB(d,u){ // place B à la distance d de A selon la direction u, en gardant A et B dans le cadre
+  var m=0.8,ux=u.x,uy=u.y,lx=Math.abs(ux)>1e-9?(wm()-2*m)/Math.abs(ux):1e9,ly=Math.abs(uy)>1e-9?(hm()-2*m)/Math.abs(uy):1e9;
+  d=Math.max(0.5,Math.min(d,lx,ly));d=Math.floor(d*10+1e-6)/10;
+  B={x:A.x+d*ux,y:A.y+d*uy};
+  // décalage pour garder A, B et les pointes de F (en A et en B) dans le cadre si possible
+  var t=Math.atan2(uy,ux)+al*Math.PI/180,fl=F*3/100*1.15,fx=fl*Math.cos(t),fy=fl*Math.sin(t);
+  var xs=[A.x,B.x],ys=[A.y,B.y],x1=Math.min(A.x,B.x,A.x+fx,B.x+fx),x2=Math.max(A.x,B.x,A.x+fx,B.x+fx),y1=Math.min(A.y,B.y,A.y+fy,B.y+fy),y2=Math.max(A.y,B.y,A.y+fy,B.y+fy);
+  if(x2-x1>wm()-2*m){x1=Math.min(xs[0],xs[1]);x2=Math.max(xs[0],xs[1])}
+  if(y2-y1>hm()-2*m){y1=Math.min(ys[0],ys[1]);y2=Math.max(ys[0],ys[1])}
+  var sx=Math.max(m-x1,0)-Math.max(x2-(wm()-m),0),sy=Math.max(m-y1,0)-Math.max(y2-(hm()-m),0);
+  A={x:A.x+sx,y:A.y+sy};B={x:B.x+sx,y:B.y+sy};$('d').value=d.toFixed(1).replace('.',',')}
+function dir(){var L=dAB()||1;return {x:(B.x-A.x)/L,y:(B.y-A.y)/L}}
 function wm(){return W/S}function hm(){return H/S}
 function px(p){return {x:p.x*S,y:H-p.y*S}}
 function toW(x,y){return {x:x/S,y:(H-y)/S}}
@@ -98,7 +116,7 @@ function fit(){
   W=Math.max(10,r.width);H=Math.max(10,r.height);
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   S=Math.min(W/14,H/7.5);
-  A=clampP(A,0.8);B=clampP(B,0.8);
+  A=clampP(A,0.8);placeB(dAB(),dir());
   draw();
 }
 
@@ -181,7 +199,7 @@ function boxTxt(s,x,y,col,size){ctx.save();ctx.font='bold '+(size||16)+'px syste
   x=Math.max(4,Math.min(W-w-14,x));y=Math.max(14,Math.min(H-14,y));
   ctx.fillStyle='rgba(255,255,255,0.88)';ctx.fillRect(x-5,y-13,w+10,26);ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.strokeRect(x-5,y-13,w+10,26);
   ctx.fillStyle=col;ctx.textBaseline='middle';ctx.fillText(s,x,y);ctx.restore()}
-function kF(){return S*3.6/100} // px par newton : 100 N <-> 3,6 m de quadrillage
+function kF(){return S*3/100} // px par newton : 100 N <-> 3 m de quadrillage
 function poly(q,col,w,dash){if(q.length<2)return;ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';if(dash&&ctx.setLineDash)ctx.setLineDash(dash);
   ctx.beginPath();var p=px(q[0]);ctx.moveTo(p.x,p.y);for(var i=1;i<q.length;i++){p=px(q[i]);ctx.lineTo(p.x,p.y)}ctx.stroke();ctx.restore()}
 function forceAt(P,col,w){var p=px(P),k=kF();var e={x:p.x+Fx()*k,y:p.y-Fy()*k};arrow(p,e,col,w||4);return e}
@@ -203,7 +221,6 @@ function draw(){try{
   if($('cAB').checked){arrow(pA,pB,'#141a22',2.5,[10,6]);
     var mx=(pA.x+pB.x)/2,my=(pA.y+pB.y)/2,nx=dy/L,ny=dx/L;vlab(mx+nx*22,my+ny*22+6,'AB','#141a22')}
   // force en A et angle α
-  var al=Math.acos(Math.max(-1,Math.min(1,(Fx()*dx+Fy()*dy)/(F*L||1))))*180/Math.PI;
   if($('cAl').checked){
     var eA=forceAt(A,'rgba(194,24,91,0.45)',3);
     var aF=Math.atan2(-Fy(),Fx()),aAB=Math.atan2(-dy,dx),d=aF-aAB;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
@@ -238,7 +255,7 @@ function draw(){try{
 function res(al,L){
   var Wab=F*L*Math.cos(al*Math.PI/180),nat,cl;
   if(Math.abs(al-90)<0.5){nat='nul';cl='#555'}else if(al<90){nat='moteur';cl='#2e7d32'}else{nat='résistant';cl='#c62828'}
-  $('res').innerHTML='<span>‖<span class="vec">F</span>‖ = <b>'+F+' N</b></span><span>AB = <b>'+fr(L,2)+' m</b></span><span>α = <b>'+fr(al,0)+'°</b></span><span>cos α = <b>'+fr(Math.cos(al*Math.PI/180),3)+'</b></span>'+
+  $('res').innerHTML='<span>‖<span class="vec">F</span>‖ = <b>'+F+' N</b></span><span>AB = <b>'+fr(L,1)+' m</b></span><span>α = <b>'+fr(al,0)+'°</b></span><span>cos α = <b>'+fr(Math.cos(al*Math.PI/180),3)+'</b></span>'+
    '<span>W<sub>AB</sub>(<span class="vec">F</span>) = ‖<span class="vec">F</span>‖ × AB × cos α = <b style="font-size:18px">'+fr(Wab,1)+' J</b></span><span class="tag" style="background:'+cl+'">travail '+nat+'</span>';
 }
 function hist(){
@@ -254,8 +271,10 @@ function setBtns(){var b=document.querySelectorAll('button.tr');for(var i=0;i<b.
   b[i].style.borderColor=COL[k];b[i].style.background=on?COL[k]:'#fff';b[i].style.color=on?'#fff':COL[k]}}
 
 /* ---------- réglages ---------- */
-function readP(){F=+$('F').value;th=+$('th').value;$('oF').textContent=F+' N';$('oth').textContent=(th<0?'−':'')+Math.abs(th)+'°'}
-$('F').oninput=$('th').oninput=function(){readP();reset(false)};
+function readP(){F=+$('F').value;al=+$('al').value;$('oF').textContent=F+' N';$('oal').textContent=al+'°'}
+$('F').oninput=$('al').oninput=function(){readP();placeB(dAB(),dir());reset(false)};
+$('d').onchange=function(){var v=parseFloat(String(this.value).replace(',','.'));if(!(v>0)){this.value=dAB().toFixed(1);return}placeB(Math.min(10,Math.max(1,v)),dir());reset(false)};
+$('d').onkeydown=function(e){if(e.key==='Enter')this.blur()};
 ['cF','cAB','cAl','cFp','cAM','cT'].forEach(function(i){$(i).onchange=draw});
 var tb=document.querySelectorAll('button.tr');
 for(var i=0;i<tb.length;i++)tb[i].onclick=function(){start(+this.getAttribute('data-k'))};
@@ -276,14 +295,15 @@ function move(e){if(!drag)return;e.preventDefault();var p=toW(ptr(e).x,ptr(e).y)
     if(Math.hypot(p.x-B.x,p.y-B.y)<0.3){p={x:B.x,y:B.y}}
     cur.pts.push(p);cur.b=build(cur.pts);cur.s=cur.b.len;
     if(p.x===B.x&&p.y===B.y){drag=null;finish()}draw();return}
-  p=clampP(p,0.5);if(drag==='A')A=p;else B=p;reset(false)}
+  if(drag==='A'){var u=dir(),d=dAB();A=clampP(p,0.5);placeB(d,u)}else{var ex=p.x-A.x,ey=p.y-A.y,dd=Math.hypot(ex,ey);if(dd<0.5)return;placeB(dd,{x:ex/dd,y:ey/dd})}reset(false)}
 function up(){drag=null}
 if(window.PointerEvent){cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up)}
 else{cv.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);
   var tw=function(f){return function(e){if(e.touches&&e.touches[0]){var t=e.touches[0];f({clientX:t.clientX,clientY:t.clientY,preventDefault:function(){e.preventDefault()}})}else up()}};
   cv.addEventListener('touchstart',tw(down),{passive:false});cv.addEventListener('touchmove',tw(move),{passive:false});cv.addEventListener('touchend',up)}
 
-window.addEventListener('resize',fit);
+window.addEventListener('resize',fit);window.addEventListener('load',fit);
+if(window.ResizeObserver){var ro=new ResizeObserver(function(){fit()});ro.observe(scene)}
 readP();hist();setBtns();fit();
 })();
 </script>
