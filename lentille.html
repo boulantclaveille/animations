@@ -34,11 +34,18 @@ label.ck input{width:17px;height:17px;margin:0}
 .vue div{width:138px;font-size:15px;line-height:1.25}
 .vue b{display:block;font-size:16px;margin-bottom:4px}
 .vue p{margin:0 0 4px}.vue .etat{font-weight:700}
-details{font-size:14px;color:var(--mute);padding:0 10px 4px}details summary{cursor:pointer;font-weight:600}
-details p{margin:3px 0}
+.rap{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;background:#fff;border:2px solid var(--acc);border-radius:8px;padding:6px 12px;font-size:15px}
+.rap p{margin:4px 0}.rap[hidden]{display:none}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.45;cursor:default}
+.mes{display:flex;gap:10px;align-items:center;padding:2px 10px 6px}
+.btn{display:flex;flex-direction:column;gap:4px;flex:none}.btn .go{min-height:38px}.btn span{display:flex;gap:4px}.btn span button{font-size:13px;min-height:30px;flex:1}
+.tab{flex:1;overflow-x:auto}
+table{border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid #9aa5b4;height:25px;padding:0 8px;text-align:center;white-space:nowrap}
+td{min-width:74px;font-weight:600}th{position:sticky;left:0;background:#eef2f8;text-align:left}
 .nojs{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
 @media(max-width:800px),(max-height:520px){body{height:auto;min-height:100vh;overflow:auto}.main{flex:none;height:360px}}
-@media(max-width:800px){.main{height:auto;min-height:0}.scene{position:relative;height:250px}.bar{padding:1px 10px;gap:0 12px}.vue{position:static;margin-top:6px}.vue div{width:auto;flex:1}.sl input{width:150px}}
+@media(max-width:800px){.main{height:auto;min-height:0}.scene{position:relative;height:250px}.bar{padding:1px 10px;gap:0 12px}.vue{position:static;margin-top:6px}.vue div{width:auto;flex:1}.sl input{width:150px}.mes{flex-direction:column;align-items:stretch}.tab{flex:none;width:100%}.rap{position:static;margin:6px 0}}
 </style>
 </head>
 <body>
@@ -52,6 +59,7 @@ details p{margin:3px 0}
   </span>
   <span id="ofp" style="font-weight:700"></span>
   <button id="rst">Réinitialiser</button>
+  <button id="bR" aria-expanded="false">Rappel de cours</button>
 </div>
 <div class="bar">
   <label class="ck"><input type="checkbox" id="inf"> <b style="color:var(--obj)">Objet à l'infini</b></label>
@@ -70,6 +78,7 @@ details p{margin:3px 0}
     <label class="ck"><input type="checkbox" id="pO"> <b style="color:var(--po)">Plan focal objet</b></label>
     <label class="ck"><input type="checkbox" id="pI"> <b style="color:var(--pi)">Plan focal image</b></label>
     <label class="ck"><input type="checkbox" id="cI" checked> <b style="color:var(--obj)">Image A′B′</b></label>
+    <label class="ck"><input type="checkbox" id="cM" checked> <b>Distances algébriques</b></label>
   </span>
 </div>
 <div class="main" id="main">
@@ -78,14 +87,20 @@ details p{margin:3px 0}
     <div class="nojs" id="nojs">Le JavaScript ne s'exécute pas ici.<br>Ouvrez ce lien dans Safari ou Chrome.</div>
     <noscript><div class="nojs">Le JavaScript est désactivé : ouvrez ce lien dans Safari ou Chrome.</div></noscript>
   </div>
-  <div class="vue" id="vue"><canvas id="cw"></canvas><div><b id="vT"></b><p class="etat" id="vE"></p><p id="vS"></p></div></div>
-</div>
-<details>
-  <summary>Rappel de cours</summary>
+  <div class="rap" id="rap" hidden>
   <p>Vergence : V = <span class="frac"><span>1</span><span>f′</span></span> avec f′ = <span class="ov">OF′</span> en mètre et V en dioptrie (δ). Conjugaison : <span class="frac"><span>1</span><span><span class="ov">OA′</span></span></span> − <span class="frac"><span>1</span><span><span class="ov">OA</span></span></span> = <span class="frac"><span>1</span><span><span class="ov">OF′</span></span></span>. Grandissement : γ = <span class="frac"><span><span class="ov">A′B′</span></span><span><span class="ov">AB</span></span></span> = <span class="frac"><span><span class="ov">OA′</span></span><span><span class="ov">OA</span></span></span>.</p>
   <p>Objet à l'infini : les rayons parallèles à l'axe viennent du pied A de la lettre et convergent en F′ ; les rayons passant par O et par F viennent de son sommet B. L'image se forme dans le plan focal image.</p>
   <p>Schéma : lettre de 2 cm, lentille de 8 cm de diamètre, échelle verticale agrandie. Un rayon tracé au-delà du bord de la lentille est un rayon de construction. Encadré : écran translucide regardé par l'arrière, ou lentille vue par un œil normal, net de 25 cm à l'infini ; la lentille est agrandie pour remplir le cadre.</p>
-</details>
+  </div>
+  <div class="vue" id="vue"><canvas id="cw"></canvas><div><b id="vT"></b><p class="etat" id="vE"></p><p id="vS"></p></div></div>
+</div>
+<div class="mes">
+  <div class="btn">
+    <button class="go" id="rec">Enregistrer les distances</button>
+    <span><button id="del" disabled>Annuler</button> <button id="clr" disabled>Tout effacer</button></span>
+  </div>
+  <div class="tab" id="tabw"><table id="tab"></table></div>
+</div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -148,7 +163,23 @@ function rayon(S,col,xs,ys,yl,p){
 }
 function plan(x,col,s){
   ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([9,7]);ctx.beginPath();ctx.moveTo(X(x),12);ctx.lineTo(X(x),H-34);ctx.stroke();ctx.setLineDash([]);
-  txt(s,X(x),H-46,col,'center',15);
+  txt(s,X(x),14,col,'center',15);
+}
+// grandeur algébrique : flèche orientée de O vers le point, à la hauteur py
+function sgn(x){return !isFinite(x)?(x<0?'− ∞':'∞'):(x>0?'+':'')+fr(x,1).replace(',0','')}
+function cote(nom,x,py,col,small){
+  var fin=isFinite(x),b=fin?X(x):x<0?0:W,vis=Math.max(0,Math.min(W,b)),dir=x<0?-1:1,sz=small?13:17;
+  ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(X0,py);ctx.lineTo(vis-dir*3,py);ctx.stroke();
+  if(Math.abs(b-X0)>8){ctx.beginPath();ctx.moveTo(vis,py);ctx.lineTo(vis-dir*10,py-5);ctx.lineTo(vis-dir*10,py+5);ctx.closePath();ctx.fill()}
+  if(fin&&b===vis){ctx.save();ctx.globalAlpha=.45;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(b,Y0);ctx.lineTo(b,py);ctx.stroke();ctx.restore()}
+  ctx.font='700 '+sz+'px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+  var s=nom+' = '+sgn(x)+(fin?' cm':''),w=ctx.measureText(s).width,wn=ctx.measureText(nom).width;
+  var l=Math.abs(vis-X0)>w+34?(X0+vis-w)/2:dir>0?vis+8:vis-8-w;   // au milieu de la flèche, sinon après la pointe
+  l=Math.max(4,Math.min(W-w-4,l));
+  ctx.fillStyle='#fff';ctx.fillRect(l-4,py-sz*.55,w+8,sz*1.1);
+  txt(s,l,py,col,'left',sz);
+  ctx.strokeStyle=col;ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(l,py-sz*.62);ctx.lineTo(l+wn,py-sz*.62);ctx.stroke();
 }
 function schema(S){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -202,11 +233,14 @@ function schema(S){
   }
   // œil
   if(S.mode==='o')oeil(X(S.D));
+  if($('cM').checked){
+    cote('OA',S.inf?-Infinity:-S.d,H-66,C.obj,small);cote('OF′',f,H-66,C.pi,small);cote('OA′',S.di,H-42,C.ink,small);
+  }
   // foyers et centre optique
   [[-f,'F',C.po],[f,'F′',C.pi],[0,'O',C.ink]].forEach(function(q){
     ctx.fillStyle=q[2];ctx.beginPath();ctx.arc(X(q[0]),Y0,5,0,7);ctx.fill();txt(q[1],X(q[0])+12,Y0+18,q[2]);
   });
-  if($('cI').checked&&!isFinite(S.di))txt('Objet dans le plan focal objet : image à l’infini',small?W/2:X0/2,small?20:28,C.obj,'center',small?13:17);
+  if($('cI').checked&&!isFinite(S.di))txt('Objet dans le plan focal objet : image à l’infini',small?W/2:X0/2,small?36:46,C.obj,'center',small?13:17);
 }
 function oeil(x){ // vu de profil, pupille en x, regarde vers la lentille
   var r=19;
@@ -288,7 +322,7 @@ function size(){
   kx=W/(XMAX-XMIN);X0=-XMIN*kx;
   vs=mob?140:Math.round(Math.max(120,Math.min(300,H*.345)));
   Y0=Math.round(H*(mob?.46:.59));
-  ky=mob?H*.36/R:Math.max(18,(Y0-vs-34)/R);
+  ky=mob?H*.36/R:Math.max(18,(Y0-vs-28)/R);
   cw.width=cw.height=Math.round(vs*dpr);cw.style.width=cw.style.height=vs+'px';
   draw();
 }
@@ -296,12 +330,29 @@ $('d').oninput=draw;
 $('D').oninput=function(){var m=$('cE').checked?'e':'o';pos[m]=+this.value;draw()};
 $('cE').onchange=function(){if(this.checked)$('cO').checked=false;draw()};
 $('cO').onchange=function(){if(this.checked)$('cE').checked=false;draw()};
-['inf','rP','rO','rF','pO','pI','cI'].forEach(function(i){$(i).onchange=draw});
+['inf','rP','rO','rF','pO','pI','cI','cM'].forEach(function(i){$(i).onchange=draw});
 Array.prototype.forEach.call(document.getElementsByName('v'),function(r){r.onchange=draw});
 $('rst').onclick=function(){
   document.querySelector('input[name=v][value="3"]').checked=true;pos={e:75,o:140};$('d').value=-60;
-  ['rP','rO','rF','cI','cE'].forEach(function(i){$(i).checked=true});['inf','pO','pI','cO'].forEach(function(i){$(i).checked=false});draw();
+  ['rP','rO','rF','cI','cM','cE'].forEach(function(i){$(i).checked=true});['inf','pO','pI','cO'].forEach(function(i){$(i).checked=false});draw();
 };
+$('bR').onclick=function(){var h=$('rap').hidden;$('rap').hidden=!h;this.setAttribute('aria-expanded',h)};
+// tableau : une ligne par grandeur, une colonne par enregistrement
+var mes=[];
+function tableau(){
+  var L=[['OA','var(--obj)'],['OA′','var(--ink)'],['OF′','var(--pi)']],n=Math.max(8,mes.length+1),h='';
+  for(var i=0;i<3;i++){
+    h+='<tr><th scope="row" style="color:'+L[i][1]+'"><span class="ov">'+L[i][0]+'</span> (cm)</th>';
+    for(var j=0;j<n;j++)h+='<td>'+(mes[j]?sgn(mes[j][i]):'')+'</td>';
+    h+='</tr>';
+  }
+  $('tab').innerHTML=h;$('del').disabled=$('clr').disabled=!mes.length;
+}
+$('rec').onclick=function(){var S=etat();mes.push([S.inf?-Infinity:-S.d,S.di,S.f]);tableau();
+  var c=$('tab').rows[0].cells[mes.length],w=$('tabw');if(c.offsetLeft+c.offsetWidth>w.scrollLeft+w.clientWidth)w.scrollLeft=c.offsetLeft+c.offsetWidth-w.clientWidth};
+$('del').onclick=function(){mes.pop();tableau()};
+$('clr').onclick=function(){mes=[];tableau()};
+tableau();
 // glisser l'objet, l'écran ou l'œil sur le schéma
 var drag=null;
 function cible(e){
