@@ -234,7 +234,7 @@ function schema(S){
   // œil
   if(S.mode==='o')oeil(X(S.D));
   if($('cM').checked){
-    cote('OA',S.inf?-Infinity:-S.d,H-66,C.obj,small);cote('OF′',f,H-66,C.pi,small);cote('OA′',S.di,H-42,C.ink,small);
+    cote('OA',S.inf?-Infinity:-S.d,H-(small?82:88),C.obj,small);cote('OF′',f,H-(small?62:65),C.pi,small);cote('OA′',S.di,H-42,C.ink,small);
   }
   // foyers et centre optique
   [[-f,'F',C.po],[f,'F′',C.pi],[0,'O',C.ink]].forEach(function(q){
