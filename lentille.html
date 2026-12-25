@@ -29,10 +29,13 @@ label.ck input{width:17px;height:17px;margin:0}
 .main{flex:1 1 0;margin:0 10px 4px;min-height:300px;position:relative}
 .scene{position:absolute;inset:0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y}
-.vue{position:absolute;right:8px;top:8px;display:flex;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:6px}
+.col{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.col>*{pointer-events:auto}
+.vue{display:flex;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:6px}
 .vue canvas{display:block;flex:none}
 .vue div{width:138px;font-size:15px;line-height:1.25}
 .vue b{display:block;font-size:16px;margin-bottom:4px}
+.ech{display:flex;align-items:center;gap:5px;background:#fff;border-radius:8px;padding-left:6px}
+.ech button{width:38px;padding:0;font-size:20px;line-height:1;border-color:#9aa5b4}.ech output{min-width:44px;text-align:center;font-weight:700}
 .vue p{margin:0 0 4px}.vue .etat{font-weight:700}
 .rap{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;background:#fff;border:2px solid var(--acc);border-radius:8px;padding:6px 12px;font-size:15px}
 .rap p{margin:4px 0}.rap[hidden]{display:none}
@@ -45,7 +48,7 @@ th,td{border:1px solid #9aa5b4;height:25px;padding:0 8px;text-align:center;white
 td{min-width:74px;font-weight:600}th{position:sticky;left:0;background:#eef2f8;text-align:left}
 .nojs{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
 @media(max-width:800px),(max-height:520px){body{height:auto;min-height:100vh;overflow:auto}.main{flex:none;height:360px}}
-@media(max-width:800px){.main{height:auto;min-height:0}.scene{position:relative;height:250px}.bar{padding:1px 10px;gap:0 12px}.vue{position:static;margin-top:6px}.vue div{width:auto;flex:1}.sl input{width:150px}.mes{flex-direction:column;align-items:stretch}.tab{flex:none;width:100%}.rap{position:static;margin:6px 0}}
+@media(max-width:800px){.main{height:auto;min-height:0}.scene{position:relative;height:250px}.bar{padding:1px 10px;gap:0 12px}.col{position:static;margin-top:6px;align-items:stretch}.ech{justify-content:center}.ech button{width:56px;min-height:38px}.vue div{width:auto;flex:1}.sl input{width:150px}.mes{flex-direction:column;align-items:stretch}.tab{flex:none;width:100%}.rap{position:static;margin:6px 0}}
 </style>
 </head>
 <body>
@@ -92,7 +95,10 @@ td{min-width:74px;font-weight:600}th{position:sticky;left:0;background:#eef2f8;t
   <p>Objet à l'infini : les rayons parallèles à l'axe viennent du pied A de la lettre et convergent en F′ ; les rayons passant par O et par F viennent de son sommet B. L'image se forme dans le plan focal image.</p>
   <p>Schéma : lettre de 2 cm, lentille de 8 cm de diamètre, échelle verticale agrandie. Un rayon tracé au-delà du bord de la lentille est un rayon de construction. Encadré : écran translucide regardé par l'arrière, ou lentille vue par un œil normal, net de 25 cm à l'infini ; la lentille est agrandie pour remplir le cadre.</p>
   </div>
-  <div class="vue" id="vue"><canvas id="cw"></canvas><div><b id="vT"></b><p class="etat" id="vE"></p><p id="vS"></p></div></div>
+  <div class="col">
+    <div class="vue" id="vue"><canvas id="cw"></canvas><div><b id="vT"></b><p class="etat" id="vE"></p><p id="vS"></p></div></div>
+    <div class="ech" role="group" aria-label="Échelle de l'axe des abscisses"><b>Échelle</b><button id="zm" aria-label="Réduire l'échelle">−</button><output id="oz"></output><button id="zp" aria-label="Agrandir l'échelle">+</button></div>
+  </div>
 </div>
 <div class="mes">
   <div class="btn">
@@ -107,7 +113,7 @@ var $=function(i){return document.getElementById(i)};
 $('nojs').style.display='none';
 var C={ink:'#141a22',obj:'#c2185b',par:'#1565c0',cen:'#d84a00',foc:'#2e7d32',pi:'#6a1b9a',po:'#00737d'};
 var H0=2, R=4, TINF=0.05, PUP=0.25;            // cm : lettre, rayon de la lentille ; angle de l'objet à l'infini ; rayon de la pupille
-var XMIN=-127, XMAX=166;
+var ZOOM=[.5,.75,1,1.5,2,3,4],iz=2,XMIN,XMAX;  // échelle horizontale ; XMIN, XMAX : bords du schéma en cm, O reste fixe
 var cv=$('cv'),ctx=cv.getContext('2d'),cw=$('cw'),cx=cw.getContext('2d');
 var W=0,H=0,dpr=1,X0=0,Y0=0,kx=1,ky=1,vs=0,NG=170;
 var off=document.createElement('canvas'); off.width=off.height=NG; var ox=off.getContext('2d'), img=ox.createImageData(NG,NG);
@@ -152,10 +158,10 @@ function lettre(x,h,virt){ // montant centré sur x, pied sur l'axe ; h<0 : renv
 // rayon : part de (xs,ys), touche la lentille en yl, émerge avec la pente p
 function rayon(S,col,xs,ys,yl,p){
   ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([]);
-  seg(xs,ys,0,yl);fleche(Math.max(xs,XMIN),ys,0,yl);
+  seg(xs,ys,0,yl);var x0=Math.max(xs,XMIN);fleche(x0,yl+(ys-yl)*x0/xs,0,yl);
   var stop=S.mode==='e'&&Math.abs(yl+p*S.D)<=R?S.D:XMAX;
   seg(0,yl,stop,yl+p*stop);
-  var fin=S.di>0&&S.di<stop?S.di:Math.min(stop,70);fleche(0,yl,fin,yl+p*fin);
+  var fin=S.di>0&&S.di<Math.min(stop,XMAX)?S.di:Math.min(stop,.42*XMAX);fleche(0,yl,fin,yl+p*fin);
   if(stop<XMAX){ctx.globalAlpha=.25;seg(stop,yl+p*stop,XMAX,yl+p*XMAX);ctx.globalAlpha=1}
   if(S.di<0){ // image virtuelle : prolongement en pointillés
     var b=Math.max(S.di,XMIN);ctx.lineWidth=1.8;ctx.setLineDash([7,6]);seg(0,yl,b,yl+p*b);ctx.setLineDash([]);
@@ -186,10 +192,12 @@ function schema(S){
   var i,x,f=S.f,small=W<600;
   // règle graduée
   ctx.strokeStyle=ctx.fillStyle='#5b6574';ctx.lineWidth=1;
-  ctx.beginPath();for(i=-120;i<=160;i+=5){x=Math.round(X(i))+.5;ctx.moveTo(x,H-28);ctx.lineTo(x,H-(i%10?23:19))}
+  var pas=[5,10,20,50,100],sub=[1,2,5,10,20],k=0;while(k<4&&pas[k]*kx<(small?46:60))k++;
+  ctx.beginPath();for(i=Math.ceil(XMIN/sub[k])*sub[k];i<=XMAX;i+=sub[k]){x=Math.round(X(i))+.5;ctx.moveTo(x,H-28);ctx.lineTo(x,H-(i%pas[k]?23:18))}
   ctx.moveTo(0,H-27.5);ctx.lineTo(W,H-27.5);ctx.stroke();
   ctx.font='13px system-ui,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  for(i=-120;i<=160;i+=small?40:20)ctx.fillText(fr(i,0)+(i===160&&!small?' cm':''),X(i),H-10);
+  for(i=Math.ceil(XMIN/pas[k])*pas[k];i<=XMAX;i+=pas[k])if(X(i)>16&&X(i)<W-44)ctx.fillText(fr(i,0),X(i),H-10);
+  ctx.textAlign='right';ctx.fillText('x (cm)',W-4,H-10);
   // plans focaux
   if($('pO').checked)plan(-f,C.po,'plan focal objet');
   if($('pI').checked)plan(f,C.pi,'plan focal image');
@@ -236,6 +244,9 @@ function schema(S){
   if($('cM').checked){
     cote('OA',S.inf?-Infinity:-S.d,H-(small?82:88),C.obj,small);cote('OF′',f,H-(small?62:65),C.pi,small);cote('OA′',S.di,H-42,C.ink,small);
   }
+  // éléments sortis du schéma à cette échelle
+  if(!S.inf&&-S.d<XMIN)txt('← objet',8,Y0-18,C.obj,'left',15);
+  if(S.mode&&S.D>XMAX)txt(S.mode==='e'?'écran →':'œil →',W-8,Y0-18,C.ink,'right',15);
   // foyers et centre optique
   [[-f,'F',C.po],[f,'F′',C.pi],[0,'O',C.ink]].forEach(function(q){
     ctx.fillStyle=q[2];ctx.beginPath();ctx.arc(X(q[0]),Y0,5,0,7);ctx.fill();txt(q[1],X(q[0])+12,Y0+18,q[2]);
@@ -319,10 +330,11 @@ function size(){
   var r=$('scene').getBoundingClientRect();W=r.width-2;H=r.height-2;dpr=window.devicePixelRatio||1;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   var mob=window.innerWidth<=800;
-  kx=W/(XMAX-XMIN);X0=-XMIN*kx;
-  vs=mob?140:Math.round(Math.max(120,Math.min(300,H*.345)));
-  Y0=Math.round(H*(mob?.46:.59));
-  ky=mob?H*.36/R:Math.max(18,(Y0-vs-28)/R);
+  XMIN=-127/ZOOM[iz];XMAX=166/ZOOM[iz];kx=W/(XMAX-XMIN);X0=-XMIN*kx;
+  $('oz').textContent='× '+String(ZOOM[iz]).replace('.',',');$('zm').disabled=iz===0;$('zp').disabled=iz===ZOOM.length-1;
+  vs=mob?140:Math.round(Math.max(120,Math.min(300,H*.32)));
+  Y0=Math.round(H*(mob?.46:.61));
+  ky=mob?H*.36/R:Math.max(18,(Y0-vs-60)/R);
   cw.width=cw.height=Math.round(vs*dpr);cw.style.width=cw.style.height=vs+'px';
   draw();
 }
@@ -333,9 +345,11 @@ $('cO').onchange=function(){if(this.checked)$('cE').checked=false;draw()};
 ['inf','rP','rO','rF','pO','pI','cI','cM'].forEach(function(i){$(i).onchange=draw});
 Array.prototype.forEach.call(document.getElementsByName('v'),function(r){r.onchange=draw});
 $('rst').onclick=function(){
-  document.querySelector('input[name=v][value="3"]').checked=true;pos={e:75,o:140};$('d').value=-60;
-  ['rP','rO','rF','cI','cM','cE'].forEach(function(i){$(i).checked=true});['inf','pO','pI','cO'].forEach(function(i){$(i).checked=false});draw();
+  iz=2;document.querySelector('input[name=v][value="3"]').checked=true;pos={e:75,o:140};$('d').value=-60;
+  ['rP','rO','rF','cI','cM','cE'].forEach(function(i){$(i).checked=true});['inf','pO','pI','cO'].forEach(function(i){$(i).checked=false});size();
 };
+$('zm').onclick=function(){if(iz>0){iz--;size()}};
+$('zp').onclick=function(){if(iz<ZOOM.length-1){iz++;size()}};
 $('bR').onclick=function(){var h=$('rap').hidden;$('rap').hidden=!h;this.setAttribute('aria-expanded',h)};
 // tableau : une ligne par grandeur, une colonne par enregistrement
 var mes=[];
