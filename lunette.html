@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lunette astronomique</title>
+<meta name="claude:search" content="Animation d'optique géométrique pour la terminale : une lunette astronomique faite d'un objectif de 1 à 5 dioptries et d'un oculaire de 5 à 20 dioptries. On déplace l'oculaire pour rendre l'instrument afocal, puis on observe l'image sur un écran ou à l'œil. Objet à l'infini ou dispositif de TP avec lanterne et lentille. Fond blanc pour tableau numérique.">
+<style>
+:root{--ink:#141a22;--line:#d9dee6;--acc:#2a6fdb;--obj:#c2185b;--ra:#1565c0;--rb:#d84a00;--con:#2e7d32;--l1:#00737d;--l2:#6a1b9a;--red:#7a5200}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#fff;color:var(--ink);font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body>*{flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;padding:2px 10px}
+.bar strong{font-size:18px}
+button{font:inherit;font-weight:600;min-height:32px;padding:0 10px;border-radius:8px;border:1px solid #9aa5b4;background:#fff;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--acc);border-color:var(--acc);color:#fff}
+input{accent-color:var(--acc)}
+label.ck{display:inline-flex;gap:5px;align-items:center;min-height:30px;white-space:nowrap;cursor:pointer}
+label.ck input{width:17px;height:17px;margin:0}
+.grp{display:inline-flex;flex-wrap:wrap;gap:2px 10px;align-items:center}
+.sl{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.sl>span{font-weight:600;flex:none}.sl input{width:180px}
+.sl output{font-weight:700;font-variant-numeric:tabular-nums;min-width:62px}
+.off{opacity:.4}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.15;margin:0 2px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px 1px}
+.frac>span:last-child{padding-top:2px}
+.main{flex:1 1 0;margin:0 10px 2px;min-height:300px;position:relative}
+.scene{position:absolute;inset:0;border:1px solid #cfd6e0;border-radius:10px;overflow:hidden}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.col{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none}.col>*{pointer-events:auto}
+.vue{display:flex;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:8px;padding:6px}
+.vue canvas{display:block;flex:none}
+.vue div{width:150px;font-size:15px;line-height:1.25}
+.vue b{display:block;font-size:16px;margin-bottom:4px}
+.vue p{margin:0 0 4px}.vue .etat{font-weight:700}
+.ech{display:flex;align-items:center;gap:5px;background:#fff;border-radius:8px;padding-left:6px}
+.ech button{width:38px;padding:0;font-size:20px;line-height:1}.ech output{min-width:44px;text-align:center;font-weight:700}
+.rap{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;background:#fff;border:2px solid var(--acc);border-radius:8px;padding:6px 12px}
+.rap p{margin:4px 0}.rap[hidden]{display:none}
+.val{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:center;padding:0 12px 4px;font-size:18px;font-weight:700;min-height:48px;font-variant-numeric:tabular-nums}
+.nojs{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px;color:#b71c1c;background:#fff7f2;gap:4px;font-weight:700}
+@media(max-width:800px),(max-height:520px){body{height:auto;min-height:100vh;overflow:auto}.main{flex:none;height:360px}}
+@media(max-width:800px){.main{height:auto;min-height:0}.scene{position:relative;height:270px}.bar{padding:1px 10px;gap:0 12px}.col{position:static;margin-top:6px;align-items:stretch}.ech{justify-content:center}.ech button{width:56px;min-height:38px}.vue div{width:auto;flex:1}.sl input{width:130px}.val{font-size:16px;gap:2px 16px}.rap{position:static;margin:6px 0}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Lunette astronomique</strong>
+  <span class="grp"><label class="ck"><input type="checkbox" id="c1" checked> <b style="color:var(--l1)">Objectif</b></label>
+    <label class="ck"><input type="radio" name="v1" value="1"> 1 δ</label>
+    <label class="ck"><input type="radio" name="v1" value="2" checked> 2 δ</label>
+    <label class="ck"><input type="radio" name="v1" value="3"> 3 δ</label>
+    <label class="ck"><input type="radio" name="v1" value="4"> 4 δ</label>
+    <label class="ck"><input type="radio" name="v1" value="5"> 5 δ</label></span>
+  <span class="grp"><label class="ck"><input type="checkbox" id="c2" checked> <b style="color:var(--l2)">Oculaire</b></label>
+    <label class="ck"><input type="radio" name="v2" value="5"> 5 δ</label>
+    <label class="ck"><input type="radio" name="v2" value="8"> 8 δ</label>
+    <label class="ck"><input type="radio" name="v2" value="10" checked> 10 δ</label>
+    <label class="ck"><input type="radio" name="v2" value="20"> 20 δ</label></span>
+  <span class="grp"><button id="rst">Réinitialiser</button><button id="bR" aria-expanded="false">Rappel de cours</button></span>
+</div>
+<div class="bar">
+  <span class="grp"><b style="color:var(--obj)">Objet AB</b>
+    <label class="ck"><input type="radio" name="ob" value="0" checked> à l'infini</label>
+    <label class="ck"><input type="radio" name="ob" value="5"> lanterne + lentille 5 δ</label>
+    <label class="ck"><input type="radio" name="ob" value="8"> lanterne + lentille 8 δ</label></span>
+  <label class="sl" id="lL"><span style="color:var(--l2)">Oculaire : O₁O₂</span><input type="range" id="L" min="2" max="110" step="0.5" value="60"><output id="oL"></output></label>
+  <button class="go" id="afo">Rendre afocal</button>
+  <label class="ck"><input type="checkbox" id="cR"> <b style="color:var(--red)">Redresseur terrestre (8 δ)</b></label>
+</div>
+<div class="bar">
+  <span class="grp"><label class="ck"><input type="checkbox" id="cE"> <b>Écran</b></label>
+  <label class="ck"><input type="checkbox" id="cO" checked> <b>Œil</b></label></span>
+  <label class="sl" id="lD"><span id="nD"></span><input type="range" id="D" step="0.5"><output id="oD"></output></label>
+  <label class="sl" id="lR" style="display:none"><span style="color:var(--red)">O₁O<sub>R</sub></span><input type="range" id="R" min="4" max="125" step="0.5" value="75"><output id="oR"></output></label>
+  <label class="sl" id="lW" style="display:none"><span style="color:#37474f">Distance lanterne - lentille</span><input type="range" id="w" min="5" max="33" step="0.5" value="20"><output id="oW"></output></label>
+  <span class="grp">
+    <label class="ck"><input type="checkbox" id="rA"> <b style="color:var(--ra)">Faisceau issu de A</b></label>
+    <label class="ck"><input type="checkbox" id="rB" checked> <b style="color:var(--rb)">Faisceau issu de B</b></label>
+    <label class="ck"><input type="checkbox" id="rC"> <b style="color:var(--con)">Rayons de construction</b></label>
+    <label class="ck"><input type="checkbox" id="cI" checked> <b style="color:var(--obj)">Images</b></label>
+    <label class="ck"><input type="checkbox" id="cA" checked> <b>Angles α et α′</b></label>
+    <label class="ck"><input type="checkbox" id="cM" checked> <b>Distances</b></label>
+  </span>
+</div>
+<div class="main">
+  <div class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="nojs" id="nojs">Le JavaScript ne s'exécute pas ici.<br>Ouvrez ce lien dans Safari ou Chrome.</div>
+    <noscript><div class="nojs">Le JavaScript est désactivé : ouvrez ce lien dans Safari ou Chrome.</div></noscript>
+  </div>
+  <div class="rap" id="rap" hidden>
+  <p><b>Instrument afocal :</b> d'un objet à l'infini, il donne une image à l'infini. Il faut que F′₁ et F₂ soient confondus, donc O₁O₂ = f′₁ + f′₂. L'œil normal regarde alors l'image sans accommoder, donc sans fatigue.</p>
+  <p><b>Grossissement :</b> G = <span class="frac"><span>α′</span><span>α</span></span> = <span class="frac"><span>f′₁</span><span>f′₂</span></span> (petits angles). L'image intermédiaire A₁B₁ se forme dans le plan focal image de l'objectif : A₁B₁ = f′₁ × α. L'image finale est renversée.</p>
+  <p><b>Dispositif de TP :</b> la lettre F de la lanterne est dans le plan focal objet de la lentille : son image est à l'infini et les rayons issus de B sortent parallèles entre eux. Si on déplace la lentille, A n'est plus en F<sub>S</sub> et l'objet n'est plus à l'infini pour la lunette. Angle : α = <span class="frac"><span>AB</span><span>f′<sub>S</sub></span></span>.</p>
+  <p><b>Redresseur terrestre :</b> cette lentille donne de A₁B₁ une image A₂B₂ renversée, donc droite par rapport à l'objet. Placée à 2f′<sub>R</sub> = 25 cm de A₁, elle ne change pas la taille de l'image et allonge la lunette de 4f′<sub>R</sub> = 50 cm. La lunette est afocale si A₂ et F₂ sont confondus.</p>
+  <p><b>Schéma :</b> échelle verticale agrandie, donc angles exagérés. Lettre de 3 cm, objectif de 4 cm de diamètre, oculaire supposé assez large pour ne couper aucun rayon. Œil normal : net de 25 cm à l'infini (accommodation de 0 à 4 δ) ; flou exagéré pour être visible.</p>
+  </div>
+  <div class="col">
+    <div class="vue" id="vue"><canvas id="cw"></canvas><div><b id="vT"></b><p class="etat" id="vE"></p><p id="vS"></p></div></div>
+    <div class="ech" role="group" aria-label="Échelle de l'axe des abscisses"><b>Échelle</b><button id="zm" aria-label="Réduire l'échelle">−</button><output id="oz"></output><button id="zp" aria-label="Agrandir l'échelle">+</button></div>
+  </div>
+</div>
+<div class="val" id="val"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+$('nojs').style.display='none';
+var C={ink:'#141a22',obj:'#c2185b',ra:'#1565c0',rb:'#d84a00',s:'#37474f',con:'#2e7d32',l1:'#00737d',l2:'#6a1b9a',r:'#7a5200'};
+var FONT='px system-ui,-apple-system,"Segoe UI",Arial,sans-serif';
+// longueurs en cm : lettre de la lanterne, demi-ouverture de l'objectif, position réglée de la lentille du simulateur, rayon de la pupille
+var AB=3, A1=2, XC=-15, PUP=0.25, TINF=0.05, FLOU=6, FR=12.5;   // FR : distance focale du redresseur ; FLOU : flou de l'œil exagéré pour être visible en classe
+var ZOOM=[.5,.75,1,1.5,2,3],iz=2,XMIN,XMAX;
+var cv=$('cv'),ctx=cv.getContext('2d'),cw=$('cw'),cx=cw.getContext('2d');
+var W=0,H=0,dpr=1,X0=0,Y0=0,kx=1,ky=1,vs=0,NG=170,small=false;
+var off=document.createElement('canvas'); off.width=off.height=NG; var ox=off.getContext('2d'), img=ox.createImageData(NG,NG);
+var ecran=50, oeilD=12;     // abscisse de l'écran ; distance de l'œil à la dernière lentille
+var LET=[[-.3,-.1,0,1],[-.1,.3,.8,1],[-.1,.2,.42,.62]]; // lettre F pour une hauteur 1, pied en y=0
+
+function fr(x,n){return x.toFixed(n).replace('.',',').replace('-','−')}
+function cm(x){return fr(x,1).replace(',0','')+' cm'}
+function radio(n){return +document.querySelector('input[name='+n+']:checked').value}
+
+/* ---------- optique ----------
+   Rayon repéré par sa hauteur u dans le plan de l'objectif et l'angle t de son point source.
+   Hauteur y = P.u − Q.t ; pente y' = p.u − q.t */
+function etat(){
+  var S={f1:100/radio('v1'),f2:100/radio('v2'),o1:$('c1').checked,o2:$('c2').checked,L:+$('L').value,vc:radio('ob')};
+  S.r=$('cR').checked; S.R=+$('R').value; if(Math.abs(S.R-S.f1-2*FR)<.3)S.R=S.f1+2*FR;
+  // La : position de l'oculaire qui rend la lunette afocale
+  var d=S.R-S.f1; S.La=!S.r?S.f1+S.f2:d>FR+.01?S.R+FR*d/(d-FR)+S.f2:Infinity;
+  if(Math.abs(S.L-S.La)<.3)S.L=S.La;
+  S.fc=S.vc?100/S.vc:0; S.al=S.vc?AB/S.fc:TINF; S.xl=S.vc?XC-S.fc:-Infinity;       // lanterne fixe
+  S.w=S.vc?+$('w').value:0; S.xc=S.xl+S.w; S.inf=!S.vc||S.w===S.fc; S.rc=A1+.4-XC*S.al;   // rc : demi-hauteur de cette lentille
+  S.K=S.vc?1-S.xc*(1/S.w-1/S.fc):1; S.p0=S.vc?(1/S.w-1/S.fc)/S.K:0; S.q0=S.vc?S.fc/(S.w*S.K):1;   // faisceau arrivant sur l'objectif
+  S.lens=[]; if(S.o1)S.lens.push([0,S.f1]); if(S.r)S.lens.push([S.R,FR]); if(S.o2)S.lens.push([S.L,S.f2]);
+  S.last=S.lens.length?S.lens[S.lens.length-1][0]:0;
+  S.afo=S.o1&&S.o2&&Math.abs(S.L-S.La)<1e-6;
+  // demi-hauteurs des lentilles, calculées pour le montage de référence (redresseur à 2f' de A1) : elles ne changent pas pendant les déplacements
+  var N={p0:0,q0:1,lens:[[0,S.f1]]},LN=S.f1+S.f2,h=function(x){var m=M(N,x);return Math.abs(m.Q)*S.al+A1*Math.abs(m.P)+.25};
+  if(S.r){LN+=4*FR;N.lens.push([S.f1+2*FR,FR]);S.hR=h(S.f1+2*FR)} S.h2=Math.max(1.3,h(LN));
+  S.mode=$('cE').checked?'e':$('cO').checked?'o':'';
+  S.x=S.mode==='e'?ecran:S.last+oeilD;
+  S.fin=M(S,S.last+1e-9);
+  if(Math.abs(S.fin.p)<1e-7)S.fin.p=0;
+  S.xi=S.fin.p?S.last-S.fin.P/S.fin.p:Infinity;             // position de l'image finale
+  // images successives : z = lentille qui la donne, nx = lentille suivante
+  S.im=S.lens.map(function(l,i){
+    var m=M(S,l[0]+1e-9),x=Math.abs(m.p)>1e-7?l[0]-m.P/m.p:Infinity,nx=i<S.lens.length-1?S.lens[i+1][0]:Infinity;
+    return {n:S.o2&&i===S.lens.length-1?'′':S.r&&l[0]===S.R?'₂':'₁',x:x,h:isFinite(x)?-(m.Q+m.q*(x-l[0]))*S.al:Infinity,z:l[0],nx:nx,virt:x<l[0]||x>nx};
+  });
+  return S;
+}
+function M(S,x){
+  if(S.vc&&x<S.xc){var r=(x-S.xl)/S.w,b=-S.xc*S.q0;return {P:r/S.K,p:1/(S.w*S.K),Q:-(S.fc*(1-r)+b*r),q:(S.fc-b)/S.w,from:S.xl}}
+  var m={P:1,Q:0,p:S.p0,q:S.q0,from:S.vc?S.xc:-Infinity},z=0;
+  S.lens.forEach(function(l){
+    if(x<l[0]||(x===0&&l[0]===0))return;
+    m.P+=m.p*(l[0]-z);m.Q+=m.q*(l[0]-z);z=l[0];m.p-=m.P/l[1];m.q-=m.Q/l[1];m.from=z;
+  });
+  m.P+=m.p*(x-z);m.Q+=m.q*(x-z);return m;
+}
+function yr(S,x,u,t){var m=M(S,x);return m.P*u-m.Q*t}
+
+/* ---------- schéma ---------- */
+function X(x){return X0+x*kx} function Y(y){return Y0-y*ky}
+function txt(s,px,py,col,al,size){
+  ctx.font='700 '+(size||18)+FONT;ctx.textAlign=al||'center';ctx.textBaseline='middle';
+  if(s.charAt(s.length-2)==='_'){var ind=s.slice(-1);s=s.slice(0,-2);var ws=ctx.measureText(s).width;ctx.textAlign='left';px-=ws/2+4;var xs=px+ws+1;txt(s,px,py,col,'left',size);txt(ind,xs,py+6,col,'left',12);return}
+  ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='rgba(255,255,255,.92)';ctx.setLineDash([]);ctx.strokeText(s,px,py);ctx.fillStyle=col;ctx.fillText(s,px,py);
+}
+function ligne(a,b,c,d){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+function pointe(a,b,c,d,k){ // tête de flèche en (c,d)
+  var l=Math.sqrt((c-a)*(c-a)+(d-b)*(d-b))||1,ux=(c-a)/l,uy=(d-b)/l;
+  ctx.beginPath();ctx.moveTo(c,d);ctx.lineTo(c-k*ux-k*.5*uy,d-k*uy+k*.5*ux);ctx.lineTo(c-k*ux+k*.5*uy,d-k*uy-k*.5*ux);ctx.closePath();ctx.fill();
+}
+function noeuds(S,x2){ // abscisses où un rayon peut changer de direction
+  var n=[S.vc?S.xl:XMIN-2]; if(S.vc)n.push(S.xc);
+  n.push(0); S.lens.forEach(function(l){if(l[0]>0)n.push(l[0])}); n=n.filter(function(x){return x<x2}); n.push(x2); return n;
+}
+function chemin(S,n,u,t,rev){
+  var q=n.map(function(x){return [X(x),Y(yr(S,x,u,t))]}); if(rev)q.reverse(); return q;
+}
+function trace(q,cont){q.forEach(function(p,i){ctx[i||cont?'lineTo':'moveTo'](p[0],p[1])})}
+function sens(q){ctx.setLineDash([]);
+  for(var i=1;i<q.length;i++){
+    var a=q[i-1],b=q[i],xa=Math.max(a[0],0),xb=Math.min(b[0],W);if(xb-xa<50)continue;
+    var g=(b[1]-a[1])/(b[0]-a[0]),xm=xa+(xb-xa)*.42;pointe(xa,a[1]+g*(xa-a[0]),xm,a[1]+g*(xm-a[0]),11);
+  }
+}
+function faisceau(S,t,col){
+  var end=XMAX+2,stop=S.mode==='e'?Math.min(S.x,end):end;
+  function part(x2){
+    if(x2<=(S.vc?S.xl:XMIN-2))return;
+    var n=noeuds(S,x2),h=chemin(S,n,A1,t),b=chemin(S,n,-A1,t),c=chemin(S,n,0,t),ga=ctx.globalAlpha;
+    ctx.globalAlpha=ga*.13;ctx.beginPath();trace(h);trace(b.slice().reverse(),true);ctx.closePath();ctx.fill();ctx.globalAlpha=ga;
+    ctx.beginPath();trace(h);trace(b);trace(c);ctx.stroke();return [h,b,c];
+  }
+  ctx.fillStyle=ctx.strokeStyle=col;ctx.lineWidth=2.2;ctx.setLineDash([]);
+  if(stop<end){ctx.globalAlpha=.22;part(end);ctx.globalAlpha=1;
+    }
+  var q=part(stop);if(q)q.forEach(sens);
+  if(S.lens.length&&isFinite(S.xi)&&S.xi<S.last&&stop>S.last){ // image finale virtuelle : prolongements
+    ctx.lineWidth=1.5;ctx.setLineDash([7,6]);
+    [A1,0,-A1].forEach(function(u){var s=S.fin.p*u-S.fin.q*t,y=yr(S,S.last+1e-9,u,t),xb=Math.max(S.xi,XMIN);ligne(X(S.last),Y(y),X(xb),Y(y+s*(xb-S.last)))});
+    ctx.setLineDash([]);
+  }
+}
+function lentille(x,r,V,col,nom,ty){
+  var t=Y(r),b=Y(-r),x0=X(x),e=6+Math.min(V,12)*1.4;
+  ctx.setLineDash([]);ctx.fillStyle='rgba(90,160,225,.20)';ctx.beginPath();ctx.moveTo(x0,t);ctx.quadraticCurveTo(x0+2*e,Y0,x0,b);ctx.quadraticCurveTo(x0-2*e,Y0,x0,t);ctx.fill();
+  ctx.strokeStyle=col;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,t);ctx.lineTo(x0,b);
+  ctx.moveTo(x0-8,t+10);ctx.lineTo(x0,t);ctx.lineTo(x0+8,t+10);ctx.moveTo(x0-8,b-10);ctx.lineTo(x0,b);ctx.lineTo(x0+8,b-10);ctx.stroke();
+  txt(nom,x0,Math.max(12,Math.min(t-13,Y0-(small?32:42))),col,'center',small?13:16);
+}
+function image(x,h,a,b,virt,dr){ // dr : côté des lettres (−1 à gauche, 1 à droite)
+  var x0=X(x),y=Y(h);if(x0<-20||x0>W+20)return;
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H-30);ctx.clip();
+  ctx.strokeStyle=ctx.fillStyle=C.obj;ctx.lineWidth=4;ctx.setLineDash(virt?[7,5]:[]);
+  ligne(x0,Y0,x0,y+(h>0?8:-8));ctx.setLineDash([]);pointe(x0,Y0,x0,y,13);
+  txt(a,x0+dr*15,Y0+16,C.obj,'center',small?13:18);txt(b,x0+dr*17,y+(h>0?-4:4),C.obj,'center',small?13:18);ctx.restore();
+}
+function cote(nom,a,b,py,col){
+  var x1=X(a),x2=X(b),sz=small?12:16;
+  ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=2;ligne(x1,py,x2,py);
+  if(Math.abs(x2-x1)>22){pointe(x1,py,x2,py,10);pointe(x2,py,x1,py,10)}
+  ctx.save();ctx.globalAlpha=.4;ctx.lineWidth=1;ctx.setLineDash([3,4]);ligne(x1,Y0,x1,py);ligne(x2,Y0,x2,py);ctx.restore();
+  ctx.font='700 '+sz+FONT;var s=nom+' = '+cm(Math.abs(b-a)),w=ctx.measureText(s).width,g=Math.max(x1,x2);
+  var l=Math.abs(x2-x1)>w+34?(x1+x2-w)/2:g+8; l=Math.max(4,Math.min(W-w-4,l));
+  ctx.fillStyle='#fff';ctx.fillRect(l-4,py-sz*.55,w+8,sz*1.1);txt(s,l,py,col,'left',sz);
+}
+function angle(px,sl,r,dir,nom,col){ // arc entre l'axe et une droite de pente sl passant par (px, axe)
+  var a=Math.atan(sl*ky/kx);if(Math.abs(a)*r<4)return;
+  ctx.setLineDash([]);ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=3;ctx.beginPath();
+  if(dir>0)ctx.arc(px,Y0,r,-a,0,a<0);else ctx.arc(px,Y0,r,Math.PI,Math.PI-a,a>0);
+  ctx.stroke();
+  var m=a/2,R=r+15;txt(nom,px+dir*R*Math.cos(m),Y0-dir*R*Math.sin(m),col,'center',small?16:21);
+}
+function accolade(a,b,y,s){ // accolade horizontale, pointe vers le haut
+  var m=(a+b)/2,k=9;ctx.setLineDash([]);ctx.strokeStyle=C.s;ctx.lineWidth=2.5;ctx.beginPath();
+  ctx.moveTo(a,y+k);ctx.quadraticCurveTo(a,y,a+k,y);ctx.lineTo(m-k,y);ctx.quadraticCurveTo(m,y,m,y-k);
+  ctx.quadraticCurveTo(m,y,m+k,y);ctx.lineTo(b-k,y);ctx.quadraticCurveTo(b,y,b,y+k);ctx.stroke();
+  var z=small?13:17;ctx.font='700 '+z+FONT;var w=ctx.measureText(s).width/2;txt(s,Math.max(w+6,m),y-k-12,C.s,'center',z);
+}
+function schema(S){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  var i,x,al=S.al;
+  // règle graduée, origine en O1
+  ctx.strokeStyle=ctx.fillStyle='#5b6574';ctx.lineWidth=1;
+  var pas=[5,10,20,50,100],sub=[1,2,5,10,20],k=0;while(k<4&&pas[k]*kx<(small?46:60))k++;
+  ctx.beginPath();for(i=Math.ceil(XMIN/sub[k])*sub[k];i<=XMAX;i+=sub[k]){x=Math.round(X(i))+.5;ctx.moveTo(x,H-28);ctx.lineTo(x,H-(i%pas[k]?23:18))}
+  ctx.moveTo(0,H-27.5);ctx.lineTo(W,H-27.5);ctx.stroke();
+  ctx.font='13'+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(i=Math.ceil(XMIN/pas[k])*pas[k];i<=XMAX;i+=pas[k])if(X(i)>16&&X(i)<W-66)ctx.fillText(fr(i,0),X(i),H-10);
+  ctx.textAlign='right';ctx.fillText('x (cm)',W-4,H-10);
+  // axe optique
+  ctx.strokeStyle=ctx.fillStyle=C.ink;ctx.lineWidth=1.5;ligne(0,Y0,W,Y0);pointe(0,Y0,W-1,Y0,11);
+  // lentilles
+  if(S.vc)lentille(S.xc,S.rc,S.vc,C.s,small?S.vc+' δ':'Lentille '+S.vc+' δ');
+  if(S.o1)lentille(0,A1+.25,100/S.f1,C.l1,'Objectif');
+  if(S.r)lentille(S.R,S.o1?S.hR:A1+.5,8,C.r,small?'Redresseur':'Lentille du redresseur');
+  if(S.o2)lentille(S.L,S.o1?S.h2:A1+.5,100/S.f2,C.l2,'Oculaire');
+  // écran
+  if(S.mode==='e'){x=X(S.x);var t=Y(ext(S));ctx.fillStyle='#39424f';ctx.fillRect(x-3,t,6,H-28-t);ctx.fillRect(x-13,H-33,26,5);txt('Écran',x,Math.max(12,t-12),C.ink,'center',small?13:16)}
+  // faisceaux, sans déborder sur la règle graduée
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,H-29);ctx.clip();
+  if($('rA').checked)faisceau(S,0,C.ra);
+  if($('rB').checked)faisceau(S,al,C.rb);
+  // construction de l'image : rayon passant par F1, puis droite (B1 O2)
+  if($('rC').checked&&S.o1){
+    var end=S.mode==='e'?Math.min(S.x,XMAX+2):XMAX+2;ctx.strokeStyle=ctx.fillStyle=C.con;ctx.lineWidth=2.4;ctx.setLineDash([]);
+    var uc=-al*S.q0*S.f1/(1-S.p0*S.f1);
+    if(end>(S.vc?S.xl:XMIN-2)&&Math.abs(uc)<30){var q=chemin(S,noeuds(S,end),uc,al);ctx.beginPath();trace(q);ctx.stroke();sens(q)}
+    S.im.forEach(function(I,k){ // droite passant par l'image et le centre de la lentille suivante
+      if(!isFinite(I.nx)||I.x<0||I.x>1e4||Math.abs(I.nx-I.x)<=.6)return;
+      var g=-I.h/(I.nx-I.x),J=S.im[k+1],x2=isFinite(J.nx)&&!J.virt?J.x:XMAX+2,xb=Math.min(I.x,I.nx);
+      ctx.lineWidth=2;ctx.setLineDash([10,6]);ligne(X(xb),Y(g*(xb-I.nx)),X(x2),Y(g*(x2-I.nx)));ctx.setLineDash([]);
+    });
+  }
+  ctx.restore();
+  // objet
+  if(S.vc){
+    // plan focal objet de la lentille du simulateur
+    x=X(S.xc-S.fc);ctx.strokeStyle=C.s;ctx.lineWidth=2;ctx.setLineDash([7,6]);ligne(x,Y(S.rc),x,Y(-S.rc));ctx.setLineDash([]);
+    x=X(S.xl);var y1=Y(AB*1.5),bas=Y(-AB*.6);
+    ctx.fillStyle='#4a5361';ctx.fillRect(x-(small?20:44),y1,small?16:38,bas-y1);ctx.fillStyle='#ffe9a8';ctx.fillRect(x-6,y1,6,bas-y1);
+    ctx.fillStyle='#4a5361';ctx.fillRect(x-(small?14:28),bas,6,H-28-bas);
+    ctx.strokeStyle=ctx.fillStyle=C.obj;ctx.lineWidth=4;ligne(x,Y0,x,Y(AB)+8);pointe(x,Y0,x,Y(AB),13);
+    txt('A',x+11,Y0+15,C.obj);txt('B',x+13,Y(AB)-8,C.obj);txt(small?'F':'Lanterne F',small?x-8:x-10,y1-13,C.ink,'center',small?14:16);
+    accolade(x-(small?20:44),X(S.xc)+10,Y(S.rc)-32,'Simulateur d’objets à l’infini');
+  }else{
+    txt(small?'← AB à l’infini':'← AB à l’infini (B vers le haut)',10,20,C.obj,'left',small?14:17);
+  }
+  // images
+  if($('cI').checked){
+    S.im.forEach(function(I){
+      if(isFinite(I.x)&&Math.abs(I.h)<60)image(I.x,I.h,'A'+I.n,'B'+I.n,I.virt,S.o2&&I.nx===S.L&&S.L-S.f2<I.x-1e-6?1:-1);
+    });
+  }
+  // angles
+  if($('cA').checked){
+    if(S.inf)angle(X0,-al,Math.min(120,S.vc?-S.xc*kx*.6:-XMIN*kx*.5),-1,'α',C.rb);
+    if(S.afo&&S.inf){angle(X(S.L-S.fin.Q/S.fin.q),-al*S.fin.q,small?30:52,1,'α′',C.rb)}
+  }
+  if($('cM').checked){
+    if(S.o1&&S.o2)cote('O₁O₂',0,S.L,H-(small?74:82),C.ink);
+    if(S.o1)cote('f′₁',0,S.f1,H-(small?57:62),C.l1);
+    if(S.o2)cote('f′₂',S.L,S.L+S.f2,H-(small?40:42),C.l2);
+  }
+  if(S.mode==='o')oeil(X(S.x));
+  // foyers et centres optiques : objectif au-dessus de l'axe, oculaire au-dessous
+  function pt(x,n,c,dx,dy){ctx.fillStyle=c;ctx.beginPath();ctx.arc(X(x),Y0,5,0,7);ctx.fill();txt(n,X(x)+dx,Y0+dy,c,'center',small?13:18)}
+  if(S.vc){pt(S.xc-S.fc,'F_S',C.s,19,Math.abs(S.w-S.fc)*kx<34?38:19);pt(S.xc+S.fc,'F′_S',C.s,0,-19)}
+  if(S.o1){pt(-S.f1,'F₁',C.l1,0,-17);pt(S.f1,'F′₁',C.l1,14,-17);pt(0,'O₁',C.l1,15,17)}
+  if(S.r){pt(S.R-FR,'F_R',C.r,0,-19);pt(S.R+FR,'F′_R',C.r,0,-19);pt(S.R,'O_R',C.r,17,18)}
+  if(S.o2){pt(S.L-S.f2,'F₂',C.l2,S.o1&&S.L-S.f2<S.La-S.f2-1e-6&&isFinite(S.La)?-13:14,18);pt(S.L+S.f2,'F′₂',C.l2,S.f2*kx<62?-2:0,S.f2*kx<62?-18:18);pt(S.L,'O₂',C.l2,16,17)}
+  if(S.afo){ctx.strokeStyle=C.con;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(X(S.L-S.f2),Y0,9,0,7);ctx.stroke()}
+  if(S.mode&&S.x>XMAX)txt(S.mode==='e'?'écran →':'œil →',W-8,Y0-18,C.ink,'right',15);
+  if(S.o2&&S.L>XMAX)txt('oculaire →',W-8,Y0+18,C.l2,'right',15);
+}
+function oeil(x){
+  var r=19;
+  ctx.setLineDash([]);ctx.lineWidth=2.5;ctx.strokeStyle=C.ink;ctx.fillStyle='#fff';
+  ctx.beginPath();ctx.arc(x+r,Y0,r,0,7);ctx.fill();ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.arc(x+r,Y0,r-1,0,7);ctx.clip();
+  ctx.fillStyle='#3f7cac';ctx.beginPath();ctx.ellipse(x+3,Y0,5,11,0,0,7);ctx.fill();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(x+2,Y0,3,5,0,0,7);ctx.fill();ctx.restore();
+  ctx.beginPath();ctx.moveTo(x-5,Y0-17);ctx.quadraticCurveTo(x+12,Y0-32,x+36,Y0-22);ctx.moveTo(x-3,Y0+16);ctx.quadraticCurveTo(x+14,Y0+29,x+34,Y0+20);ctx.stroke();
+}
+
+/* ---------- encadré : lettre de hauteur signée s étalée par un disque de rayon r, demi-largeur de vue half ---------- */
+function rendu(s,r,half,rond){
+  var px=2*half/NG,a=img.data,n=10,rr=Math.max(r,.75*px),A=Math.PI*rr*rr,k=0,lim=half*half*.92;
+  var Lr=LET.map(function(q){return [Math.min(q[0]*s,q[1]*s),Math.max(q[0]*s,q[1]*s),Math.min(q[2]*s,q[3]*s),Math.max(q[2]*s,q[3]*s)]});
+  for(var j=0;j<NG;j++)for(var i=0;i<NG;i++,k+=4){
+    var x=(i+.5)*px-half,y=half-(j+.5)*px,v=0;
+    if(rond&&x*x+y*y>lim){a[k]=a[k+1]=a[k+2]=a[k+3]=255;continue}
+    if(s)for(var m=0;m<3;m++){
+      var q=Lr[m];if(y+rr<q[2]||y-rr>q[3])continue;
+      var x1=Math.max(q[0],x-rr),x2=Math.min(q[1],x+rr);if(x2<=x1)continue;
+      var h=(x2-x1)/n;
+      for(var u=0;u<n;u++){var t=x1+(u+.5)*h-x,w=Math.sqrt(Math.max(0,rr*rr-t*t)),o=Math.min(q[3],y+w)-Math.max(q[2],y-w);if(o>0)v+=o*h}
+    }
+    v=Math.pow(Math.min(1,v/A),.8);
+    a[k]=255-61*v;a[k+1]=255-231*v;a[k+2]=255-164*v;a[k+3]=255;
+  }
+  ox.putImageData(img,0,0);
+  cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(off,0,0,cw.width,cw.height);
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.strokeStyle=C.ink;
+  if(rond){cx.lineWidth=3;cx.beginPath();cx.arc(vs/2,vs/2,vs/2*.96,0,7);cx.stroke()}
+  else{cx.lineWidth=1;cx.strokeRect(.5,.5,vs-1,vs-1)}
+}
+function encadre(S){
+  var T,E,s='',net=false,m=M(S,S.x),al=S.al;
+  $('vue').style.display=S.mode?'':'none';if(!S.mode)return;
+  if(Math.abs(m.p)<1e-7)m.p=0;
+  if(S.mode==='e'){
+    T='Sur l’écran';var half=Math.max(S.vc?4:2.5,1.25*al*S.f1),r=A1*Math.abs(m.P),h=-m.Q*al;
+    if(S.x<S.xl){rendu(0,1,half);E='Rien';s='L’écran est derrière la lanterne.'}
+    else{
+      rendu(h,r,half);var t=m.p?-m.P/m.p:Infinity,xi=S.x+t;
+      if(S.vc&&S.x<=S.xl+.3){net=true;E='Lettre de la lanterne'}
+      else if(r<=.05){net=true;E='Image nette';s=(h<0?'Renversée':'Droite')+', de hauteur '+cm(Math.abs(h))+'. '+(S.o1?S.im.map(function(I){return I.virt||Math.abs(S.x-I.x)>.6?'':I.n==='₁'?'Image intermédiaire A₁B₁, '+(S.inf?'dans le':'hors du')+' plan focal image de l’objectif.':I.n==='₂'?'Image intermédiaire A₂B₂, donnée par le redresseur.':''}).join(''):'')}
+      else if(!m.p){E='Pas d’image nette';s=m.from>=S.last&&S.afo&&S.inf?'Lunette afocale : l’image finale est à l’infini, l’écran ne peut pas la recevoir.':'La lumière vient d’un objet à l’infini : il faut une lentille pour former l’image.'}
+      else if(t>0){E='Image floue';s='Les rayons convergent plus loin que l’écran.'}
+      else if(xi>m.from){E='Image floue';s='Les rayons ont convergé avant l’écran.'}
+      else{E='Pas d’image nette';s='Les rayons divergent : aucune image à recevoir ici.'}
+    }
+    cx.strokeStyle=C.ink;cx.lineWidth=3;var n=half>10?5:1,u=n*vs/(2*half);cx.beginPath();cx.moveTo(10,vs-10);cx.lineTo(10+u,vs-10);cx.stroke();   // barre d'échelle
+    cx.fillStyle=C.ink;cx.font='700 13'+FONT;cx.textAlign='left';cx.fillText(n+' cm',10,vs-16);
+  }else{
+    T=S.o2?'Ce que voit l’œil dans l’oculaire':S.o1?'Ce que voit l’œil':'À l’œil nu';
+    var P=Math.abs(m.P)<.004?(m.P<0?-.004:.004):m.P,v=100*m.p/P,def=v<0?-v:Math.max(0,v-4);   // v : accommodation nécessaire (δ)
+    var a2=al*S.q0/P,rb=Math.min(.45*Math.abs(a2),FLOU*Math.min(PUP,A1*Math.abs(P))*def/100),champ=Math.min(6,Math.max(.3,1.2*Math.abs(a2)));
+    rendu(a2,rb,champ,true);net=def<.1;
+    if(Math.abs(m.P)<.02){net=false;E='Rien de distinct';s='L’œil est placé sur l’image.'}
+    else if(net&&v<.1){E='Nette, sans accommoder';s=(S.lens.length&&S.inf?(a2<0?'Renversée':'Droite')+', '+fr(Math.abs(a2/al),1).replace(',0','')+' fois plus grande qu’à l’œil nu. ':'')+(S.afo&&S.inf?'L’œil reste au repos, où qu’il soit.':'')}
+    else if(net&&v>0){E='Nette, mais l’œil accommode';s='Effort de '+fr(Math.min(v,4),1)+' δ sur 4 δ possibles : l’œil se fatigue.'}
+    else{E='Image floue';s=v<0?'Les rayons convergent en arrivant dans l’œil : il ne peut pas corriger.':'L’image est à moins de 25 cm de l’œil.'}
+    if(S.lens.length&&S.inf){ // même lettre vue à l'œil nu, à la même échelle angulaire
+      var z=vs/(2*champ)*al,bx=vs*.5,by=a2<0?vs*.27:vs*.87;
+      cx.fillStyle='#39424f';LET.forEach(function(q){cx.fillRect(bx+q[0]*z,by-q[3]*z,(q[1]-q[0])*z,(q[3]-q[2])*z)});
+      cx.font='600 12'+FONT;cx.textAlign='center';cx.fillText('à l’œil nu',bx,by-z-5);
+    }
+  }
+  $('vT').textContent=T;$('vE').textContent=E;$('vE').style.color=net?(E.indexOf('mais')>0?'#a35200':'#1b6b2a'):'#b71c1c';$('vS').textContent=s;
+}
+function valeurs(S){
+  function f(a,b){return '<span class="frac"><span>'+a+'</span><span>'+b+'</span></span>'}
+  var h='';
+  if(S.o1&&S.o2){
+    var e=S.L-S.La,nr=S.r?'A₂':'F′₁';
+    h+=S.afo?'<span style="color:#1b6b2a">Lunette afocale : '+nr+' et F₂ confondus, O₁O₂ = '+(S.r?'':'f′₁ + f′₂ = ')+cm(S.L)+'</span>'
+      :'<span style="color:#b71c1c">Lunette non afocale'+(!isFinite(S.La)?' : le redresseur est trop près de A₁':S.r&&!S.inf?'':' : F₂ est à '+cm(Math.abs(e))+(e>0?' après ':' avant ')+nr)+'</span>';
+  }
+  if(!S.inf)h+='<span style="color:#b71c1c">Objet AB pas à l’infini : A est à '+cm(Math.abs(S.w-S.fc))+(S.w>S.fc?' avant':' après')+' F<sub>S</sub></span>';
+  else h+='<span style="color:var(--rb)">α = '+fr(S.al,3).replace(/0$/,'')+' rad</span>';
+  if(S.afo&&S.inf){var G=Math.abs(S.fin.q),g=G*S.f2/S.f1;h+='<span style="color:var(--rb)">α′ '+(S.al*G>1?': très grand':'= '+fr(S.al*G,2)+' rad')+(S.al*G>.6?' (hors petits angles)':'')+'</span><span>G = '+f('α′','α')+' = '+(S.r?f('A₂B₂','A₁B₁')+' × ':'')+f('f′₁','f′₂')+' = '+(S.r?fr(g,2).replace(/,?0+$/,'')+' × ':'')+f(fr(S.f1,1).replace(',0',''),fr(S.f2,1).replace(',0',''))+' = '+fr(G,1).replace(',0','')+'</span>'}
+  $('val').innerHTML=h;
+}
+
+/* ---------- interface ---------- */
+function ext(S){return Math.max(S.vc?S.rc:0,A1+.4,S.h2,S.r?S.hR:0)}
+function maxL(S){return Math.floor(S.f1+55+(S.r?60:0))}
+// le redresseur reste entre l'objectif et l'oculaire
+function setL(v){$('L').value=v;if($('cR').checked&&+$('L').value<+$('R').value+2)$('L').value=+$('R').value+2}
+function setR(v){$('R').value=Math.min(v,+$('L').value-2)}
+function afocal(){
+  var S=etat(),d=S.R-S.f1;$('L').max=maxL(S);
+  if(S.r&&(d<17||d>40)){$('R').max=Math.floor(S.f1+75);$('R').value=S.f1+2*FR;S=etat()}
+  $('L').value=S.La;
+}
+function draw(){
+  try{
+    // cadrage : dépend de l'objectif et de l'objet, O1 reste fixe pendant les déplacements
+    var S=etat(),mob=window.innerWidth<=800,z=ZOOM[iz],g=S.vc?-S.xl+9:Math.max(22,.3*S.f1),l=S.f1+Math.max(S.f2,10)+7+(S.r?4*FR:0),d=mob?l+56:Math.max(l+56,(g+l)/.7-g),e=$('D');
+    XMIN=-g/z;XMAX=d/z;kx=W/(XMAX-XMIN);X0=-XMIN*kx;
+    Y0=Math.round(H*(mob?.46:.52));
+    $('R').max=Math.floor(S.f1+75);$('lR').style.display=S.r?'':'none';$('oR').textContent=cm(S.R);
+    $('lW').style.display=S.vc?'':'none';$('oW').textContent=cm(S.w);
+    ky=Math.min((Y0-(S.vc?72:28))/(S.vc?S.rc:1),(H-Y0-($('cM').checked?(small?84:94):36))/ext(S),(Y0-28)/ext(S),7*W/(g+d));
+    $('L').max=maxL(S);if(S.L>+$('L').max){$('L').value=$('L').max;S=etat()}
+    $('oL').textContent=cm(S.L);$('L').disabled=!S.o2;$('lL').className='sl'+(S.o2?'':' off');
+    $('afo').disabled=!(S.o1&&S.o2)||S.afo;
+    $('oz').textContent='× '+String(z).replace('.',',');$('zm').disabled=iz===0;$('zp').disabled=iz===ZOOM.length-1;
+    $('nD').innerHTML=S.mode==='o'?'Distance '+(S.o2?'O₂':S.r?'O<sub>R</sub>':'O₁')+' - œil':'Position de l’écran';
+    e.disabled=!S.mode;$('lD').className='sl'+(S.mode?'':' off');
+    if(S.mode==='o'){e.min=1;e.max=60;e.value=oeilD;$('oD').textContent=cm(oeilD)}
+    else{e.min=-Math.floor(g)+1;e.max=Math.floor(d)-1;e.value=ecran;if(+e.value!==ecran){ecran=+e.value;S=etat()}$('oD').textContent=S.mode?cm(ecran):''}
+    schema(S);encadre(S);valeurs(S);
+  }catch(err){if(window.console)console.error(err)}
+}
+function size(){
+  var r=$('scene').getBoundingClientRect();W=r.width-2;H=r.height-2;dpr=window.devicePixelRatio||1;small=W<600;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  vs=window.innerWidth<=800?150:Math.round(Math.max(130,Math.min(300,H*.36)));
+  cw.width=cw.height=Math.round(vs*dpr);cw.style.width=cw.style.height=vs+'px';
+  draw();
+}
+$('w').oninput=draw;
+$('L').oninput=function(){setL(+this.value);draw()};
+$('R').oninput=function(){setR(+this.value);draw()};
+$('cR').onchange=function(){ // redresseur à 2f′ de A1, lunette afocale, œil au cercle oculaire
+  var S=etat();$('R').max=Math.floor(S.f1+75);$('R').value=S.f1+2*FR;afocal();S=etat();
+  if(S.o1&&S.o2)oeilD=Math.max(1,Math.min(60,Math.round(-S.fin.Q/S.fin.q*2)/2));draw();
+};
+$('D').oninput=function(){if($('cE').checked)ecran=+this.value;else oeilD=+this.value;draw()};
+$('cE').onchange=function(){if(this.checked)$('cO').checked=false;draw()};
+$('cO').onchange=function(){if(this.checked)$('cE').checked=false;draw()};
+['c1','c2','rA','rB','rC','cI','cA','cM'].forEach(function(i){$(i).onchange=draw});
+Array.prototype.forEach.call(document.querySelectorAll('input[type=radio]'),function(r){r.onchange=draw});
+function regle(){var v=radio('ob');if(v){$('w').max=100/v+13;$('w').value=100/v}draw()}   // lanterne remise dans le plan focal objet
+Array.prototype.forEach.call(document.getElementsByName('ob'),function(r){r.onchange=regle});
+$('afo').onclick=function(){afocal();draw()};
+$('rst').onclick=function(){
+  iz=2;ecran=50;oeilD=12;$('L').max=110;$('L').value=60;
+  ['v1:2','v2:10','ob:0'].forEach(function(s){s=s.split(':');document.querySelector('input[name='+s[0]+'][value="'+s[1]+'"]').checked=true});
+  ['c1','c2','cO','rB','cI','cA','cM'].forEach(function(i){$(i).checked=true});['cE','rA','rC','cR'].forEach(function(i){$(i).checked=false});draw();
+};
+$('zm').onclick=function(){if(iz>0){iz--;draw()}};
+$('zp').onclick=function(){if(iz<ZOOM.length-1){iz++;draw()}};
+$('bR').onclick=function(){var h=$('rap').hidden;$('rap').hidden=!h;this.setAttribute('aria-expanded',h)};
+// glisser l'oculaire, l'écran ou l'œil sur le schéma
+var drag=null;
+function cible(e){
+  var x=e.clientX-cv.getBoundingClientRect().left,S=etat(),tol=e.pointerType==='touch'?34:20;
+  var a=S.o2?Math.abs(x-X(S.L)):1e9,b=S.mode?Math.abs(x-X(S.x)-(S.mode==='o'?16:0)):1e9;
+  var h=S.r?Math.abs(x-X(S.R)):1e9;if(h<=tol&&h<Math.min(a,b))return {k:'R',o:x-X(S.R)};
+  var c=S.vc?Math.abs(x-X(S.xc)):1e9;if(c<=tol&&c<Math.min(a,b))return {k:'w',o:x-X(S.xc)};
+  return Math.min(a,b)>tol?null:a<b?{k:'L',o:x-X(S.L)}:{k:S.mode,o:x-X(S.x)};
+}
+cv.addEventListener('pointerdown',function(e){drag=cible(e);if(drag){try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()}});
+cv.addEventListener('pointermove',function(e){
+  if(!drag){cv.style.cursor=cible(e)?'ew-resize':'default';return}
+  var v=Math.round((e.clientX-cv.getBoundingClientRect().left-drag.o-X0)/kx*2)/2;
+  if(drag.k==='L')setL(v);
+  else if(drag.k==='R')setR(v);
+  else if(drag.k==='w')$('w').value=(e.clientX-cv.getBoundingClientRect().left-drag.o-X0)/kx-etat().xl;
+  else if(drag.k==='e')ecran=v;
+  else oeilD=Math.max(1,Math.min(60,Math.round((v-etat().last)*2)/2));
+  draw();
+});
+['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(){drag=null})});
+cv.addEventListener('touchmove',function(e){if(drag)e.preventDefault()},{passive:false});
+window.addEventListener('resize',size);
+if(window.ResizeObserver)new ResizeObserver(size).observe($('scene'));
+size();
+})();
+</script>
+</body>
+</html>
